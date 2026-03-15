@@ -1,20 +1,34 @@
-import { Button } from "@/components/ui/button"
+import { BrowserRouter, Route, Routes } from "react-router-dom"
+
+import { Signup } from "@/pages/signup"
+import { NotFound } from "@/pages/not-found"
+import { Layout } from "@/Layout"
+import { Home } from "./pages/home"
+import { Services } from "./pages/services"
+import { AgentProfile } from "./pages/agentProfile"
+import { Booking } from "./pages/booking"
+import { About } from "./pages/about"
+import { Account } from "./pages/account"
+import { Signin } from "./pages/signin"
+
 
 export function App() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/services/:id" element={<AgentProfile />} />
+          <Route path="/booking/:agentId" element={<Booking />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/login" element={<Signin />} />
+          <Route path="/register" element={<Signup />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Layout>
+    </BrowserRouter>
   )
 }
 
