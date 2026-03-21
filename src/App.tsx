@@ -10,6 +10,7 @@ import { Booking } from "./pages/booking"
 import { About } from "./pages/about"
 import { Account } from "./pages/account"
 import { Signin } from "./pages/signin"
+import { CategoryPage } from "./pages/category"
 
 
 export function App() {
@@ -19,12 +20,13 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/services" element={<Services />} />
+          <Route path="/services/category/:categoryId" element={<CategoryPage />} />
           <Route path="/services/:id" element={<AgentProfile />} />
           <Route path="/booking/:agentId" element={<Booking />} />
           <Route path="/about" element={<About />} />
           <Route path="/account" element={<Account />} />
-          <Route path="/login" element={<Signin />} />
-          <Route path="/register" element={<Signup />} />
+          <Route path="/signin" element={<Signin />} />
+          <Route path="/signup" element={<Signup />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>

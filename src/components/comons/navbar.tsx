@@ -1,8 +1,10 @@
+import { motion } from "motion/react"
 import {
   Navbar,
   NavbarBrand,
   NavbarCollapse,
   NavbarToggle,
+  DarkThemeToggle,
 } from "flowbite-react"
 import { Link, useLocation } from "react-router-dom"
 
@@ -16,8 +18,13 @@ export function Navigation() {
   const isActive = (path: string) => location.pathname === path
 
   return (
-    <Navbar fluid rounded className="border-b p-3">
-      <NavbarBrand as={Link} href="/">
+    <motion.div
+      initial={{ y: -100, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.8, ease: "easeOut" }}
+    >
+      <Navbar fluid rounded className="border-b p-3">
+      <NavbarBrand as={Link} href="/" className="mr-auto">
         <img
           src="src/assets/react.svg"
           className="mr-3 h-6 sm:h-8"
@@ -27,7 +34,10 @@ export function Navigation() {
           Flowbite React
         </span>
       </NavbarBrand>
-      <NavbarToggle />
+      <div className="flex md:order-2 items-center gap-2">
+        <DarkThemeToggle />
+        <NavbarToggle />
+      </div>
       <NavbarCollapse>
         <Link to="/" className={isActive("/") ? activeClass : linkClass}>
           Home
@@ -57,6 +67,7 @@ export function Navigation() {
           Login
         </Link>
       </NavbarCollapse>
-    </Navbar>
+      </Navbar>
+    </motion.div>
   )
 }
