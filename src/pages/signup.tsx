@@ -13,7 +13,7 @@ export function Signup() {
         />
 
         {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-signup" />
+        <div className="absolute inset-0 bg-linear-to-br from-gray-900/90 via-neutral-800/85 to-black/95" />
 
         {/* Animated floating shapes */}
         <motion.div
