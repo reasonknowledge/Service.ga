@@ -1,6 +1,33 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Link } from "react-router-dom"
 import { gsap } from "gsap"
 import { images } from "@/data/data-images-utility"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandCollection,
+  CommandDialog,
+  CommandDialogPopup,
+  CommandEmpty,
+  CommandFooter,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandPanel,
+  CommandSeparator,
+  CommandShortcut,
+} from "@/components/ui/command"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { groupedItems } from "#data/data-service-plus.tsx"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CornerDownLeftIcon,
+  SearchIcon,
+} from "lucide-react"
 
 const services = [
   {
@@ -53,6 +80,17 @@ const services = [
   },
 ]
 
+interface Item {
+  value: string
+  label: string
+  shortcut?: string
+}
+
+interface Group {
+  value: string
+  items: Item[]
+}
+
 interface ServicesBentoProps {
   ease?: string
   duration?: number
@@ -75,6 +113,19 @@ export function Services({
   const desktopRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const mobileRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const [imagesReady, setImagesReady] = useState(false)
+  const [newProfession, setNewProfession] = useState("")
+  const [commandOpen, setCommandOpen] = useState(false)
+
+  const handleItemClick = () => {
+    setCommandOpen(false)
+  }
+
+  const handleSubmitProfession = (e: React.FormEvent) => {
+    e.preventDefault()
+    console.log("Profession demandée:", newProfession)
+    setNewProfession("")
+    alert("Merci ! Votre demande a été prise en compte.")
+  }
 
   useEffect(() => {
     Promise.all(
@@ -89,25 +140,26 @@ export function Services({
     ).then(() => setImagesReady(true))
   }, [])
 
-  const getInitialOffset = (from: typeof animateFrom) => {
-    const dirs = ["top", "bottom", "left", "right"]
-    const resolved =
-      from === "random" ? dirs[Math.floor(Math.random() * dirs.length)] : from
-    switch (resolved) {
-      case "top":
-        return { y: -120, x: 0 }
-      case "left":
-        return { y: 0, x: -120 }
-      case "right":
-        return { y: 0, x: 120 }
-      default:
-        return { y: 120, x: 0 }
-    }
-  }
-
   useLayoutEffect(() => {
     if (!imagesReady) return
     services.forEach((s, i) => {
+      const getInitialOffset = (from: typeof animateFrom) => {
+        const dirs = ["top", "bottom", "left", "right"]
+        const resolved =
+          from === "random"
+            ? dirs[Math.floor(Math.random() * dirs.length)]
+            : from
+        switch (resolved) {
+          case "top":
+            return { y: -120, x: 0 }
+          case "left":
+            return { y: 0, x: -120 }
+          case "right":
+            return { y: 0, x: 120 }
+          default:
+            return { y: 120, x: 0 }
+        }
+      }
       const from = getInitialOffset(animateFrom)
       const init = {
         opacity: 0,
@@ -131,7 +183,7 @@ export function Services({
       ].filter(Boolean)
       targets.forEach((el) => gsap.fromTo(el!, init, to))
     })
-  }, [imagesReady])
+  }, [imagesReady, animateFrom, blurToFocus, duration, ease, stagger])
 
   const handleEnter = (id: string) => {
     if (!scaleOnHover) return
@@ -161,12 +213,16 @@ export function Services({
         ref={(el) => {
           refMap.current[id] = el
         }}
-        className={`${className} relative cursor-pointer overflow-hidden rounded-2xl border`}
+        className={`${className} relative cursor-pointer overflow-hidden rounded-2xl`}
         onClick={() => window.open(s.url, "_blank", "noopener")}
         onMouseEnter={() => handleEnter(id)}
         onMouseLeave={() => handleLeave(id)}
       >
-        <img src={s.img} alt={s.title} className="h-full w-full object-cover" />
+        <img
+          src={s.img}
+          alt={s.title}
+          className="h-full w-full rounded-2xl border object-cover dark:border-card"
+        />
         <span className="absolute bottom-4 left-4 text-sm font-medium text-white drop-shadow">
           {s.title}
         </span>
@@ -175,7 +231,7 @@ export function Services({
   }
 
   return (
-    <div className="px-4 py-6">
+    <div className="mb-5 flex flex-col gap-5 overflow-x-hidden px-4 py-6 sm:mb-20 sm:gap-20">
       {/* ── Desktop grid : hauteur plein écran, 4 colonnes ── */}
       <div className="hidden h-screen grid-cols-4 gap-3 md:grid">
         <div className="flex flex-col gap-3">
@@ -207,6 +263,111 @@ export function Services({
         {cell("driver", "h-28", mobileRefs)}
         {cell("profesor", "h-28", mobileRefs)}
         {cell("cleaner", "col-span-2 h-28", mobileRefs)}
+      </div>
+
+      <CommandDialog open={commandOpen} onOpenChange={setCommandOpen}>
+        <CommandDialogPopup>
+          <Command items={groupedItems}>
+            <CommandInput placeholder="Rechercher un service au Gabon..." />
+            <CommandPanel>
+              <CommandEmpty>Aucun résultat trouvé.</CommandEmpty>
+              <CommandList>
+                {(group: Group) => (
+                  <Fragment key={group.value}>
+                    <CommandGroup items={group.items}>
+                      <CommandGroupLabel>{group.value}</CommandGroupLabel>
+                      <CommandCollection>
+                        {(item: Item) => (
+                          <CommandItem
+                            key={item.value}
+                            value={item.value}
+                            onClick={() => handleItemClick()}
+                          >
+                            <span className="flex-1">{item.label}</span>
+                            {item.shortcut && (
+                              <CommandShortcut>{item.shortcut}</CommandShortcut>
+                            )}
+                          </CommandItem>
+                        )}
+                      </CommandCollection>
+                    </CommandGroup>
+                    <CommandSeparator />
+                  </Fragment>
+                )}
+              </CommandList>
+            </CommandPanel>
+            <CommandFooter>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <KbdGroup>
+                    <Kbd>
+                      <ArrowUpIcon />
+                    </Kbd>
+                    <Kbd>
+                      <ArrowDownIcon />
+                    </Kbd>
+                  </KbdGroup>
+                  <span>Navigation</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Kbd>
+                    <CornerDownLeftIcon />
+                  </Kbd>
+                  <span>Ouvrir</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Kbd>Esc</Kbd>
+                <span>Fermer</span>
+              </div>
+            </CommandFooter>
+          </Command>
+        </CommandDialogPopup>
+      </CommandDialog>
+
+      <div className="mx-auto mt-32 flex w-full max-w-3xl justify-center px-2 sm:px-0">
+        <div className="flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+          <Button
+            className="w-full sm:w-auto"
+            variant="outline"
+            onClick={() => setCommandOpen(true)}
+          >
+            <SearchIcon className="mr-2 h-4 w-4" />
+            Recherche rapide
+          </Button>
+          <Link to="/serviceplus" className="w-full sm:w-auto">
+            <Button className="w-full sm:w-auto" variant="outline">
+              Aller à Service Plus
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* ── Demande de nouvelle profession ── */}
+      <div className="mx-auto flex justify-center border rounded-2xl bg-gray-50 dark:bg-card p-2 sm:mt-10 sm:w-md md:p-8">
+        <form
+          onSubmit={handleSubmitProfession}
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        >
+          <div className="flex flex-col gap-3 text-center">
+            <h1 className="sm:text-md text-sm">
+              Vous ne trouvez pas votre metier ? Ajoutez-le
+            </h1>
+            <div className="flex gap-3">
+              <Input
+                id="profession"
+                type="text"
+                placeholder="Ex: Menuisier, Jardinier..."
+                value={newProfession}
+                onChange={(e) => setNewProfession(e.target.value)}
+                required
+              />
+              <Button type="submit" className="sm:w-auto">
+                Soumettre
+              </Button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   )

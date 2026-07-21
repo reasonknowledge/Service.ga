@@ -1,7 +1,8 @@
-import { useId } from "react"
+import { useId, useEffect, useState } from "react"
+import { apiEndpoints } from "@/config/api"
 import { ImagesSlider } from "@/components/ui/images-slider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MapPin, Phone } from "lucide-react"
+import { Heart, MapPin, Phone } from "lucide-react"
 import {
   Accordion,
   AccordionItem,
@@ -10,8 +11,137 @@ import {
 } from "@/components/ui/accordion"
 import type { PropsComons } from "@/components/comons/props-comons"
 
+// Fonction pour abréger les jours
+function abbreviateDays(disponibility: string | undefined): string {
+  if (!disponibility) return ""
+
+  // Cas spéciaux
+  const lower = disponibility.toLowerCase()
+  if (
+    lower.includes("7j/7") ||
+    lower.includes("7 jours") ||
+    lower.includes("tous les jours")
+  ) {
+    return "Lun-Dim"
+  }
+
+  const dayMap: Record<string, string> = {
+    Lundi: "Lun",
+    Mardi: "Mar",
+    Mercredi: "Mer",
+    Jeudi: "Jeu",
+    Vendredi: "Ven",
+    Samedi: "Sam",
+    Dimanche: "Dim",
+  }
+
+  let result = disponibility
+  Object.entries(dayMap).forEach(([full, abbrev]) => {
+    result = result.replace(new RegExp(full, "g"), abbrev)
+  })
+
+  return result
+}
+
+// Récupérer le token JWT depuis localStorage
+const getToken = (): string | null => {
+  return localStorage.getItem("token")
+}
+
+// Récupérer l'ID utilisateur (à remplacer par votre système d'auth)
+const getCurrentUserId = (): number | null => {
+  // Exemple: récupérer depuis localStorage ou context
+  const user = localStorage.getItem("user")
+  if (user) {
+    const parsed = JSON.parse(user)
+    return parsed.id || null
+  }
+  return null
+}
+
 export function ProfessionnalCard({ data }: { data: PropsComons }) {
   const cardId = useId()
+  const [isLiked, setIsLiked] = useState(false)
+  const [likeCount, setLikeCount] = useState(0)
+  const [isLoading, setIsLoading] = useState(false)
+
+  // Fetch le statut de like au montage
+  useEffect(() => {
+    if (!data.id) return
+
+    const fetchLikeStatus = async () => {
+      try {
+        const userId = getCurrentUserId()
+        const url = apiEndpoints.professionals.likes(
+          data.id as number,
+          userId?.toString() || null
+        )
+        const response = await fetch(url)
+        if (response.ok) {
+          const data = await response.json()
+          setIsLiked(data.isLikedByUser)
+          setLikeCount(data.totalLikes)
+        }
+      } catch (err) {
+        console.error("Erreur lors du chargement des likes:", err)
+      }
+    }
+
+    fetchLikeStatus()
+  }, [data.id])
+
+  const toggleLike = async () => {
+    if (!data.id || isLoading) return
+
+    const token = getToken()
+    if (!token) {
+      alert("Veuillez vous connecter pour liker")
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const url = apiEndpoints.professionals.like(data.id)
+
+      if (isLiked) {
+        // Unlike (DELETE)
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        if (response.ok) {
+          const result = await response.json()
+          setIsLiked(false)
+          setLikeCount(result.totalLikes)
+        } else if (response.status === 401) {
+          alert("Session expirée. Veuillez vous reconnecter.")
+        }
+      } else {
+        // Like (POST)
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        if (response.ok) {
+          const result = await response.json()
+          setIsLiked(true)
+          setLikeCount(result.totalLikes)
+        } else if (response.status === 401) {
+          alert("Session expirée. Veuillez vous reconnecter.")
+        }
+      }
+    } catch (err) {
+      console.error("Erreur lors du like:", err)
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <div className="w-full rounded-xl bg-card">
@@ -19,16 +149,34 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
         <AccordionItem value={`profil-${cardId}`}>
           {/* header de la card */}
           <div className="flex gap-3 p-3">
-            <Avatar className="h-11 w-11 shrink-0">
-              <AvatarImage src={data.photo} alt={data.name} />
-              <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
-            </Avatar>
+            <div className="relative shrink-0">
+              <Avatar className="h-11 w-11">
+                <AvatarImage src={data.photo} alt={data.name} />
+                <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <button
+                onClick={toggleLike}
+                disabled={isLoading}
+                className={`absolute right-0 bottom-8 flex h-5 w-5 translate-x-1/4 translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  isLiked
+                    ? "bg-red-500 text-white"
+                    : "border bg-white text-gray-400 shadow-sm"
+                } ${isLoading ? "opacity-50" : ""}`}
+              >
+                <Heart size={10} className={isLiked ? "fill-current" : ""} />
+              </button>
+              {likeCount > 0 && (
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] font-medium text-gray-500">
+                  {likeCount}
+                </span>
+              )}
+            </div>
 
             <div className="flex w-full min-w-0 flex-col gap-1">
               {/* ligne 1 — nom + prix */}
               <div className="flex items-center justify-between gap-1">
-                <p className="font-semibold truncate text-sm">{data.name}</p>
-                <p className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                <p className="truncate text-sm font-semibold">{data.name}</p>
+                <p className="text-xs font-medium whitespace-nowrap text-muted-foreground">
                   {data.price} FCFA
                 </p>
               </div>
@@ -37,7 +185,9 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
               <div className="flex w-full items-center justify-between text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="capitalize">{data.category}</span>
-                  <span className="flex items-center text-[10px]">⭐ {data.rating}</span>
+                  <span className="flex items-center text-[10px]">
+                    ⭐ {data.rating}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <MapPin size={11} className="shrink-0" />
@@ -45,11 +195,18 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
                 </div>
               </div>
 
-              {/* ligne 3 — dispo + boutons */}
-              <div className="flex items-center justify-between gap-1 mt-1">
-                <p className="text-[10px] text-muted-foreground whitespace-nowrap">
-                  {data.disponibility}
-                </p>
+              {/* ligne 3 — dispo + quartier + boutons */}
+              <div className="mt-1 flex items-center justify-between gap-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="text-[10px] whitespace-nowrap text-muted-foreground">
+                    {abbreviateDays(data.disponibility)}
+                  </p>
+                  {data.neighborhood && (
+                    <span className="max-w-25 truncate text-[10px] text-muted-foreground">
+                      · {data.neighborhood}
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-1">
                   <a
                     href={`tel:${data.telephone}`}
@@ -66,12 +223,14 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
           </div>
 
           <AccordionPanel className="px-3 pb-3">
-            <div className="mt-2 border-t pt-2 text-xs text-foreground">
+            <div className="mt-2 border-t border-t-gray-300 pt-2 text-xs text-foreground">
               <p>{data.description}</p>
-              
+
               {data.portfolio && data.portfolio.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2">
-                  <p className="font-medium text-muted-foreground">Réalisations :</p>
+                  <p className="font-medium text-muted-foreground">
+                    Réalisations :
+                  </p>
                   <ImagesSlider
                     images={data.portfolio}
                     className="h-40 w-full rounded-lg"

@@ -1,15 +1,13 @@
 import type { PropsComons } from "../comons/props-comons"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 
-export interface PropsElectrician extends PropsComons {}
-
 export default function Electrician({
   electrician,
 }: {
-  electrician: PropsElectrician
+  electrician: PropsComons
 }) {
   return (
-    <div className="relative bg-gray-300 h-64 border bg-[url(coiffeuse.png)] bg-cover p-2">
+    <div className="relative h-64 border bg-gray-300 bg-[url(coiffeuse.png)] bg-cover p-2">
       <div className="flex w-full items-center justify-end gap-1">
         <span className="h-2 w-2 animate-pulse rounded-full bg-green-500"></span>
         <span className="text-sm">{electrician.disponibility}</span>
@@ -21,7 +19,9 @@ export default function Electrician({
             <AvatarFallback className="text-lg font-bold">N</AvatarFallback>
           </Avatar>
           <div>
-            <div className="text-lg italic font-roboto text-white">{electrician.name}</div>
+            <div className="font-roboto text-lg text-white italic">
+              {electrician.name}
+            </div>
             <div className="ml-2">{electrician.category}</div>
           </div>
         </div>
