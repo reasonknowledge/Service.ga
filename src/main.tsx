@@ -8,8 +8,8 @@ import App from "./App.tsx"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeModeScript mode="light" />
-    <ThemeProvider defaultTheme="light" attribute="class">
+    <ThemeModeScript mode="dark" />
+    <ThemeProvider defaultTheme="dark" attribute="class">
       <App />
     </ThemeProvider>
   </StrictMode>

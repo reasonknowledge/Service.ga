@@ -1,8 +1,8 @@
 import { motion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { ImagesSlider } from "@/components/ui/images-slider"
-import { Footer } from "@/components/sections/Footer"
 import { ArrowRight, Sparkles, Target, Users } from "lucide-react"
+import { Link } from "react-router-dom";
 
 export function About() {
   const sliderImages = [
@@ -185,13 +185,15 @@ export function About() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <Button
-                  variant="outline"
-                  className="group border-black px-8 py-4 text-base text-black transition-all duration-300 hover:bg-black hover:text-white dark:border-white dark:text-white dark:hover:bg-white dark:hover:text-black"
-                >
-                  Je cherche un service
-                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </Button>
+                <Link to="/services">
+                  <Button
+                    variant="outline"
+                    className="group border-black px-8 py-4 text-base text-black transition-all duration-300 hover:bg-black hover:text-white dark:border-white dark:text-white dark:hover:bg-white dark:hover:text-black"
+                  >
+                    Je cherche un service
+                    <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </Button>
+                </Link>
               </motion.div>
             </div>
           </motion.div>
