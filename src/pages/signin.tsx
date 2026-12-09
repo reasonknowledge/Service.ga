@@ -60,7 +60,7 @@ export function Signin() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="mx-auto w-full max-w-sm"
+        className="mx-auto w-full max-w-md"
       >
         <div className="relative overflow-hidden rounded-2xl border backdrop-blur-xl dark:border-card dark:bg-black/50 dark:shadow-neutral-900/40">
           <div className="px-8 pt-10 pb-8">

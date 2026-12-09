@@ -81,8 +81,8 @@ export function PopularServices() {
               transition={{ duration: 0.3, delay: index * 0.05 }}
               className="group cursor-pointer rounded-xl border bg-card p-6 transition-shadow hover:shadow dark:bg-card"
             >
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 transition-colors group-hover:bg-blue-200 dark:bg-blue-900 dark:group-hover:bg-blue-800">
-                <service.icon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-shadow group-hover:shadow-md">
+                <service.icon className="h-5 w-5 text-white" />
               </div>
               <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
                 {service.name}

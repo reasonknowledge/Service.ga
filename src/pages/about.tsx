@@ -30,7 +30,6 @@ export function About() {
               transition={{ duration: 1 }}
               className="mb-8"
             >
-              <Sparkles className="mx-auto h-12 w-12 text-white" />
             </motion.div>
 
             <motion.h1
@@ -124,19 +123,19 @@ export function About() {
               ].map((value, index) => (
                 <motion.div
                   key={index}
-                  whileHover={{ y: -4 }}
-                  transition={{ duration: 0.2 }}
-                  className="group"
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.25 }}
+                  className="group rounded-lg border border-border bg-card px-6 py-4 text-card-foreground shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-md dark:hover:border-blue-900/60"
                 >
-                  <div className="mb-4 inline-flex">
+                  <div className="mb-3 inline-flex">
                     <div className="rounded-full bg-gray-100 p-3 transition-colors group-hover:bg-blue-50 dark:bg-gray-800 dark:group-hover:bg-blue-900/20">
                       <value.icon className="h-6 w-6 text-gray-600 transition-colors group-hover:text-blue-600 dark:text-gray-400 dark:group-hover:text-blue-400" />
                     </div>
                   </div>
-                  <h3 className="mb-2 font-medium text-gray-900 dark:text-white">
+                  <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-white">
                     {value.title}
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-500">
+                  <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                     {value.desc}
                   </p>
                 </motion.div>

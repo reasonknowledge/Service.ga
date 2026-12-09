@@ -1,14 +1,26 @@
-import { useId, useEffect, useState } from "react"
+import {
+  useId,
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react"
+import { Link, useNavigate } from "react-router-dom"
 import { apiEndpoints } from "@/config/api"
 import { ImagesSlider } from "@/components/ui/images-slider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Heart, MapPin, Phone } from "lucide-react"
+import { Heart, Mail, MapPin, Phone } from "lucide-react"
 import {
   Accordion,
   AccordionItem,
   AccordionTrigger,
   AccordionPanel,
 } from "@/components/ui/accordion"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import type { PropsComons } from "@/components/comons/props-comons"
 
 // Fonction pour abréger les jours
@@ -61,9 +73,29 @@ const getCurrentUserId = (): number | null => {
 
 export function ProfessionnalCard({ data }: { data: PropsComons }) {
   const cardId = useId()
+  const navigate = useNavigate()
   const [isLiked, setIsLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+  const profilePath = `/professional/${data.id ?? "default"}`
+
+  const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (
+      target instanceof Element &&
+      target.closest("a, button, [role='button']")
+    ) {
+      return
+    }
+
+    navigate(profilePath, { state: { professional: data } })
+  }
+
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" && event.target === event.currentTarget) {
+      navigate(profilePath, { state: { professional: data } })
+    }
+  }
 
   // Fetch le statut de like au montage
   useEffect(() => {
@@ -144,7 +176,14 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
   }
 
   return (
-    <div className="w-full rounded-xl bg-card">
+    <div
+      className="w-full cursor-pointer rounded-xl bg-card"
+      role="link"
+      tabIndex={0}
+      aria-label={`Voir le profil de ${data.name}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+    >
       <Accordion>
         <AccordionItem value={`profil-${cardId}`}>
           {/* header de la card */}
@@ -208,23 +247,62 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
                   )}
                 </div>
                 <div className="flex gap-1">
-                  <a
-                    href={`tel:${data.telephone}`}
-                    className="flex h-6 w-8 items-center justify-center rounded-md border bg-black text-white hover:bg-black/80"
-                  >
-                    <Phone size={12} />
-                  </a>
-                  <AccordionTrigger className="flex h-6 w-19 cursor-pointer items-center justify-center rounded-md border bg-black px-1 py-1 text-[10px] text-white hover:bg-black/80 [&>svg]:hidden">
-                    voir profil
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <a
+                          href={`tel:${data.telephone}`}
+                          aria-label={`Appeler ${data.telephone ?? ""}`}
+                          className="flex h-6 w-8 items-center justify-center rounded-md border bg-black text-white hover:bg-black/80"
+                        />
+                      }
+                    >
+                      <Phone size={12} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {data.telephone || "Numéro indisponible"}
+                    </TooltipContent>
+                  </Tooltip>
+                  <AccordionTrigger className="flex h-6 w-15 cursor-pointer items-center justify-center rounded-md border bg-black px-1 py-1 text-[10px] text-white hover:bg-black/80 [&>svg]:hidden">
+                    aperçu
                   </AccordionTrigger>
+                  <Link
+                    to={profilePath}
+                    state={{ professional: data }}
+                    className="flex h-6 w-15 items-center justify-center rounded-md border bg-black px-1 py-1 text-[10px] text-white hover:bg-black/80"
+                  >
+                    profil
+                  </Link>
                 </div>
               </div>
             </div>
           </div>
 
           <AccordionPanel className="px-3 pb-3">
-            <div className="mt-2 border-t border-t-gray-300 pt-2 text-xs text-foreground">
+            <div className="mt-2 border-t border-t-gray-400 pt-2 text-xs text-foreground">
               <p>{data.description}</p>
+
+              <hr className="my-3 h-px border-0 bg-gray-400" />
+              <div className="flex flex-col gap-2 text-muted-foreground">
+                {data.telephone && (
+                  <a
+                    href={`tel:${data.telephone}`}
+                    className="flex items-center gap-2 hover:text-foreground"
+                  >
+                    <Phone size={13} />
+                    <span>{data.telephone}</span>
+                  </a>
+                )}
+                {data.email && (
+                  <a
+                    href={`mailto:${data.email}`}
+                    className="flex items-center gap-2 hover:text-foreground"
+                  >
+                    <Mail size={13} />
+                    <span>{data.email}</span>
+                  </a>
+                )}
+              </div>
 
               {data.portfolio && data.portfolio.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2">

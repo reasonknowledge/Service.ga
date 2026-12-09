@@ -104,9 +104,9 @@ categories.forEach((cat) => {
       email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.com`,
       category: cat,
       portfolio:
-        cat === "other"
-          ? [images.coiffeuse, images.pinter, images.cleaner]
-          : undefined,
+        cat === "other" ? [images.coiffeuse, images.pinter, images.cleaner]: undefined,
     })
   }
 })
+
+

@@ -66,8 +66,8 @@ export function Testimonials() {
               className="rounded-xl border bg-card p-6 dark:bg-card"
             >
               <div className="mb-4 flex items-center">
-                <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-sm">
+                  <span className="font-semibold text-white">
                     {testimonial.avatar}
                   </span>
                 </div>

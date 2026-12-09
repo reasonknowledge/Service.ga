@@ -1,5 +1,6 @@
 import { Swiper, SwiperSlide } from "swiper/react"
 import { Pagination, Navigation, Autoplay } from "swiper/modules"
+import { cardStackItems } from "@/data/data-images-utility"
 
 // Import Swiper styles
 import "swiper/css"
@@ -7,15 +8,7 @@ import "swiper/css/pagination"
 import "swiper/css/navigation"
 
 export function PanoramaSlider() {
-  const baseSlides = [
-    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=85",
-    "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=1200&q=85",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=85",
-    "https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=1200&q=85",
-    "https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=1200&q=85",
-    "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=1200&q=85",
-    "https://images.unsplash.com/photo-1540390769625-2fc3f8b1d50c?w=1200&q=85",
-  ]
+  const baseSlides = cardStackItems.map(({ imageSrc }) => imageSrc)
   const slides = [...baseSlides, ...baseSlides]
 
   return (

@@ -1,6 +1,4 @@
-"use client"
 
-import { useState } from "react"
 import { motion } from "motion/react"
 import {
   Navbar,
@@ -9,10 +7,9 @@ import {
   NavbarToggle,
   DarkThemeToggle,
 } from "flowbite-react"
+
 import { Link, useLocation } from "react-router-dom"
-import { Logo } from "@/components/ui/Logo"
 import { Button } from "@/components/ui/button"
-import { SignupDialog } from "@/components/dialogs/SignupDialog"
 
 const linkClass =
   "block py-2 pr-4 pl-3 md:p-0 border-b border-gray-100 md:border-0 text-neutral-600 dark:text-white hover:bg-gray-50 md:hover:bg-transparent md:hover:text-blue-700 dark:md:hover:text-blue-400"
@@ -22,7 +19,6 @@ const activeClass =
 export function Navigation() {
   const location = useLocation()
   const isActive = (path: string) => location.pathname === path
-  const [isSignupOpen, setIsSignupOpen] = useState(false)
 
   return (
     <>
@@ -34,7 +30,7 @@ export function Navigation() {
         <Navbar fluid rounded className="hidden:border-b p-3 sm:border-b">
           <NavbarBrand className="mr-auto">
             <Link to="/">
-              <Logo className="h-8" />
+              Ici logo Avat
             </Link>
           </NavbarBrand>
           <div className="flex items-center gap-2 md:order-2">
@@ -45,13 +41,11 @@ export function Navigation() {
                   Se connecter
                 </Button>
               </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsSignupOpen(true)}
-              >
-                S'inscrire
-              </Button>
+              <Link to="/professional-register">
+                <Button variant="outline" size="sm">
+                  S'inscrire
+                </Button>
+              </Link>
             </div>
             <NavbarToggle />
           </div>
@@ -82,21 +76,16 @@ export function Navigation() {
               <Link to="/signin" className={linkClass}>
                 Se connecter
               </Link>
-              <button
-                onClick={() => setIsSignupOpen(true)}
+              <Link
+                to="/professional-register"
                 className={`text-left ${linkClass}`}
               >
                 S'inscrire
-              </button>
+              </Link>
             </div>
           </NavbarCollapse>
         </Navbar>
       </motion.div>
-
-      <SignupDialog
-        isOpen={isSignupOpen}
-        onClose={() => setIsSignupOpen(false)}
-      />
     </>
   )
 }

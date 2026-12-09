@@ -41,8 +41,8 @@ export function HowItWorks() {
               transition={{ duration: 0.5, delay: index * 0.1 }}
               className="text-center"
             >
-              <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-                <step.icon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-sm">
+                <step.icon className="h-5 w-5 text-white" />
               </div>
               <h3 className="mb-3 text-xl font-semibold text-gray-900 dark:text-white">
                 {step.title}

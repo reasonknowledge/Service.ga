@@ -30,6 +30,8 @@ export function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/services" element={<Services />} />
                 <Route path="/serviceplus" element={<ServicePlus />} />
+                <Route path="/professional" element={<AgentProfile />} />
+                <Route path="/professional/:id" element={<AgentProfile />} />
                 <Route
                   path="/services/category/:categoryId"
                   element={<CategoryPage />}

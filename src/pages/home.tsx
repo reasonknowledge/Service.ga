@@ -52,7 +52,7 @@ export function Home() {
         </div>
       </div>
 
-      <h2 className="mb-2 text-center text-2xl font-bold text-gray-900 dark:text-white">
+      <h2 className="-mt-16 text-center text-2xl font-bold text-gray-900 dark:text-white">
         Découvrez les services disponibles
       </h2>
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center overflow-x-hidden">

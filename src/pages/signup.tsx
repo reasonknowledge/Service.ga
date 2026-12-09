@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { apiEndpoints } from "@/config/api"
 import { motion } from "motion/react"
 import {
@@ -679,18 +679,29 @@ export function Signup() {
             </motion.div>
 
             {/* Already have account */}
-            <motion.p
+            <motion.div
               {...fadeUp(13)}
-              className="text-center text-sm text-muted-foreground"
+              className="space-y-2 text-center text-sm text-muted-foreground"
             >
-              Vous avez déjà un compte ?{" "}
-              <a
-                href="/login"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Se connecter
-              </a>
-            </motion.p>
+              <p>
+                Vous avez déjà un compte ?{" "}
+                <Link
+                  to="/signin"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Se connecter
+                </Link>
+              </p>
+              <p>
+                Vous êtes client et souhaitez prendre rendez-vous ?{" "}
+                <Link
+                  to="/signup-user"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Créer un compte utilisateur
+                </Link>
+              </p>
+            </motion.div>
           </form>
         </div>
       </div>

@@ -231,9 +231,9 @@ export function Services({
   }
 
   return (
-    <div className="mb-5 flex flex-col gap-5 overflow-x-hidden px-4 py-6 sm:mb-20 sm:gap-20">
+    <div className="mb-10 flex flex-col gap-8 overflow-x-hidden px-4 py-2 sm:mb-16 sm:gap-10">
       {/* ── Desktop grid : hauteur plein écran, 4 colonnes ── */}
-      <div className="hidden h-screen grid-cols-4 gap-3 md:grid">
+      <div className="hidden h-[calc(100vh-4rem)] grid-cols-4 gap-3 md:grid">
         <div className="flex flex-col gap-3">
           {cell("electrician", "flex-3", desktopRefs)}
           {cell("cleaner", "flex-2", desktopRefs)}
@@ -325,7 +325,7 @@ export function Services({
         </CommandDialogPopup>
       </CommandDialog>
 
-      <div className="mx-auto mt-32 flex w-full max-w-3xl justify-center px-2 sm:px-0">
+      <div className="mx-auto mt-64 flex w-full max-w-3xl justify-center px-2 sm:px-0">
         <div className="flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
           <Button
             className="w-full sm:w-auto"
@@ -344,7 +344,7 @@ export function Services({
       </div>
 
       {/* ── Demande de nouvelle profession ── */}
-      <div className="mx-auto flex justify-center border rounded-2xl bg-gray-50 dark:bg-card p-2 sm:mt-10 sm:w-md md:p-8">
+      <div className="mx-auto flex justify-center rounded-2xl border border-border bg-gray-50 p-2 dark:bg-card sm:w-md md:p-8">
         <form
           onSubmit={handleSubmitProfession}
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
