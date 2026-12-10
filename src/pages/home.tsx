@@ -11,6 +11,7 @@ import Counter from "@/components/reactbits/Counter"
 import { HowItWorks } from "@/components/sections/HowItWorks"
 import { Testimonials } from "@/components/sections/Testimonials"
 import { PopularServices } from "@/components/sections/PopularServices"
+import { SpinRingStats } from "@/components/comons/professional-premium"
 import { FAQ } from "@/components/sections/FAQ"
 import { CallToAction } from "@/components/sections/CallToAction"
 
@@ -108,6 +109,7 @@ export function Home() {
       {/* Sections additionnelles */}
       <HowItWorks />
       <PopularServices />
+      <SpinRingStats />
       <Testimonials />
       <FAQ />
       <CallToAction />

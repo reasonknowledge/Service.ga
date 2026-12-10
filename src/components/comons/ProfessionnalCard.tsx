@@ -71,7 +71,13 @@ const getCurrentUserId = (): number | null => {
   return null
 }
 
-export function ProfessionnalCard({ data }: { data: PropsComons }) {
+export function ProfessionnalCard({
+  data,
+  variant = "default",
+}: {
+  data: PropsComons
+  variant?: "default" | "cover"
+}) {
   const cardId = useId()
   const navigate = useNavigate()
   const [isLiked, setIsLiked] = useState(false)
@@ -175,6 +181,169 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
     }
   }
 
+  if (variant === "cover") {
+    return (
+      <div
+        className="relative isolate w-full cursor-pointer overflow-hidden rounded-xl bg-neutral-900 bg-cover bg-center"
+        style={{
+          backgroundImage: data.photo ? `url("${data.photo}")` : undefined,
+        }}
+        role="link"
+        tabIndex={0}
+        aria-label={`Voir le profil de ${data.name}`}
+        onClick={handleCardClick}
+        onKeyDown={handleCardKeyDown}
+      >
+        <div className="absolute inset-0 bg-black/60" />
+        <div className="relative z-10">
+          <Accordion>
+            <AccordionItem value={`profil-${cardId}`}>
+              <div className="relative flex min-h-36 gap-3 p-3">
+                <div className="relative z-10 shrink-0">
+                  <Avatar className="h-11 w-11">
+                    <AvatarImage src={data.photo} alt={data.name} />
+                    <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <button
+                    type="button"
+                    onClick={toggleLike}
+                    disabled={isLoading}
+                    aria-label={
+                      isLiked ? "Retirer des favoris" : "Ajouter aux favoris"
+                    }
+                    className={`absolute right-0 bottom-0 flex h-5 w-5 translate-x-1/4 translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
+                      isLiked
+                        ? "bg-red-500 text-white"
+                        : "border bg-white text-gray-400 shadow-sm"
+                    } ${isLoading ? "opacity-50" : ""}`}
+                  >
+                    <Heart size={10} className={isLiked ? "fill-current" : ""} />
+                  </button>
+                  {likeCount > 0 && (
+                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] font-medium text-white">
+                      {likeCount}
+                    </span>
+                  )}
+                </div>
+
+                <div className="relative z-10 flex w-full min-w-0 flex-col gap-1 text-white">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="truncate text-sm font-semibold">
+                      {data.name}
+                    </p>
+                    <p className="text-xs font-medium whitespace-nowrap text-white">
+                      {data.price} FCFA
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs text-white/90">
+                    <span className="capitalize">{data.category}</span>
+                    <span className="flex items-center text-[10px]">
+                      ⭐ {data.rating}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <AccordionPanel className="px-3 pb-3">
+                <div className="mt-2 text-xs text-white/90">
+                  <div className="flex flex-col gap-2 text-white/90">
+                    {data.telephone && (
+                      <a
+                        href={`tel:${data.telephone}`}
+                        className="flex items-center gap-2 hover:text-foreground"
+                      >
+                        <Phone size={13} />
+                        <span>{data.telephone}</span>
+                      </a>
+                    )}
+                    {data.email && (
+                      <a
+                        href={`mailto:${data.email}`}
+                        className="flex items-center gap-2 hover:text-foreground"
+                      >
+                        <Mail size={13} />
+                        <span>{data.email}</span>
+                      </a>
+                    )}
+                  </div>
+
+                  {data.portfolio && data.portfolio.length > 0 && (
+                    <div className="mt-4 flex flex-col gap-2">
+                      <p className="font-medium text-white/90">
+                        Réalisations :
+                      </p>
+                      <ImagesSlider
+                        images={data.portfolio}
+                        className="h-40 w-full rounded-lg"
+                        overlay={false}
+                      >
+                        <div />
+                      </ImagesSlider>
+                    </div>
+                  )}
+
+                  {data.description && (
+                    <p className="mt-4">{data.description}</p>
+                  )}
+                </div>
+              </AccordionPanel>
+
+              <div className="flex items-center justify-between gap-3 p-3">
+                <div className="min-w-0 space-y-1 text-[10px] text-white/90">
+                  <p className="flex items-center gap-1">
+                    <MapPin size={11} className="shrink-0" />
+                    <span className="truncate">
+                      {[data.neighborhood, data.city]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </p>
+                  <p>{abbreviateDays(data.disponibility)}</p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <a
+                          href={`tel:${data.telephone}`}
+                          aria-label={`Appeler ${data.telephone ?? ""}`}
+                          className="flex h-6 w-8 items-center justify-center rounded-md border bg-black text-white hover:bg-black/80"
+                        />
+                      }
+                    >
+                      <Phone size={12} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {data.telephone || "Numéro indisponible"}
+                    </TooltipContent>
+                  </Tooltip>
+                  <AccordionTrigger className="flex h-6 w-15 cursor-pointer items-center justify-center rounded-md border bg-black px-1 py-1 text-[10px] text-white hover:bg-black/80 [&>svg]:hidden">
+                    aperçu
+                  </AccordionTrigger>
+                  <Link
+                    to={profilePath}
+                    state={{ professional: data }}
+                    className="flex h-6 w-15 items-center justify-center rounded-md border bg-black px-1 py-1 text-[10px] text-white hover:bg-black/80"
+                  >
+                    profil
+                  </Link>
+                </div>
+              </div>
+            </AccordionItem>
+          </Accordion>
+          <Link
+            to={profilePath}
+            state={{ professional: data }}
+            className="m-3 flex h-9 items-center justify-center rounded-md bg-black px-3 text-sm font-medium text-white hover:bg-black/80"
+          >
+            Voir le profil
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className="w-full cursor-pointer rounded-xl bg-card"
@@ -188,7 +357,7 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
         <AccordionItem value={`profil-${cardId}`}>
           {/* header de la card */}
           <div className="flex gap-3 p-3">
-            <div className="relative shrink-0">
+            <div className="relative z-10 shrink-0">
               <Avatar className="h-11 w-11">
                 <AvatarImage src={data.photo} alt={data.name} />
                 <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
@@ -196,10 +365,8 @@ export function ProfessionnalCard({ data }: { data: PropsComons }) {
               <button
                 onClick={toggleLike}
                 disabled={isLoading}
-                className={`absolute right-0 bottom-8 flex h-5 w-5 translate-x-1/4 translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
-                  isLiked
-                    ? "bg-red-500 text-white"
-                    : "border bg-white text-gray-400 shadow-sm"
+                className={`absolute bottom-5 right-0 flex h-5 w-5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  isLiked ? "bg-red-500 text-white" : "border bg-white text-gray-400 shadow-sm"
                 } ${isLoading ? "opacity-50" : ""}`}
               >
                 <Heart size={10} className={isLiked ? "fill-current" : ""} />

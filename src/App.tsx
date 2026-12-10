@@ -12,6 +12,7 @@ import { Booking } from "./pages/booking"
 import { About } from "./pages/about"
 import { Account } from "./pages/account"
 import { CategoryPage } from "./pages/category"
+import { ProfessionalCardPreview } from "./pages/professional-card-preview"
 import { Signin } from "#pages/signin.tsx"
 
 export function App() {
@@ -30,6 +31,10 @@ export function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/services" element={<Services />} />
                 <Route path="/serviceplus" element={<ServicePlus />} />
+                <Route
+                  path="/professional-card-preview"
+                  element={<ProfessionalCardPreview />}
+                />
                 <Route path="/professional" element={<AgentProfile />} />
                 <Route path="/professional/:id" element={<AgentProfile />} />
                 <Route

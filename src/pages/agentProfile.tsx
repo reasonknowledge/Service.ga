@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import {
   ArrowLeft,
   CalendarDays,
@@ -64,7 +64,6 @@ function getProfessionalFromState(state: unknown): PropsComons | undefined {
 }
 
 export function AgentProfile() {
-  const { id } = useParams()
   const location = useLocation()
   const cardData = getProfessionalFromState(location.state)
   const professional: ProfessionalProfile = {
@@ -80,7 +79,6 @@ export function AgentProfile() {
       : defaultProfessional.schedule,
   }
   const category = professional.category ?? defaultProfessional.category
-  const profileId = cardData?.id ?? id ?? defaultProfessional.id
   const price = professional.price ?? defaultProfessional.price
   const email = professional.email ?? defaultProfessional.email
   const phone = professional.telephone ?? defaultProfessional.telephone
@@ -130,7 +128,7 @@ export function AgentProfile() {
               </div>
             </div>
             <Link
-              to={`/booking/${profileId}`}
+              to="/signup-user"
               className="inline-flex items-center justify-center rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
             >
               Réserver une prestation

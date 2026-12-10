@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { gsap } from "gsap"
-import { images } from "@/data/data-images-utility"
+import { services } from "@/data/data-services"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -28,57 +28,6 @@ import {
   CornerDownLeftIcon,
   SearchIcon,
 } from "lucide-react"
-
-const services = [
-  {
-    id: "electrician",
-    title: "Électricien",
-    img: images.electrician,
-    url: "/services/category/electrician",
-  },
-  {
-    id: "plumber",
-    title: "Plombier",
-    img: images.plomber,
-    url: "/services/category/plumber",
-  },
-  {
-    id: "pinter",
-    title: "Peintre",
-    img: images.pinter,
-    url: "/services/category/painter",
-  },
-  {
-    id: "dresser",
-    title: "Coiffeur",
-    img: images.coiffeuse,
-    url: "/services/category/other",
-  },
-  {
-    id: "maçon",
-    title: "Maçon",
-    img: images.maçon,
-    url: "/services/category/other",
-  },
-  {
-    id: "driver",
-    title: "Chauffeur",
-    img: images.driver,
-    url: "/services/category/driver",
-  },
-  {
-    id: "profesor",
-    title: "Répétiteur",
-    img: images.profesor,
-    url: "/services/category/other",
-  },
-  {
-    id: "cleaner",
-    title: "Déserbeur",
-    img: images.cleaner,
-    url: "/services/category/cleaner",
-  },
-]
 
 interface Item {
   value: string
@@ -128,9 +77,7 @@ export function Services({
   }
 
   useEffect(() => {
-    Promise.all(
-      services.map(
-        (s) =>
+    Promise.all(services.map((s) =>
           new Promise<void>((resolve) => {
             const img = new Image()
             img.src = s.img
@@ -146,9 +93,7 @@ export function Services({
       const getInitialOffset = (from: typeof animateFrom) => {
         const dirs = ["top", "bottom", "left", "right"]
         const resolved =
-          from === "random"
-            ? dirs[Math.floor(Math.random() * dirs.length)]
-            : from
+          from === "random" ? dirs[Math.floor(Math.random() * dirs.length)] : from
         switch (resolved) {
           case "top":
             return { y: -120, x: 0 }

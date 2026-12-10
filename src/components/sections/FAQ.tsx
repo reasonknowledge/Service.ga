@@ -14,7 +14,7 @@ const faqs = [
       "Oui, tous nos professionnels passent par un processus de vérification rigoureux incluant la vérification des compétences, des références et des assurances.",
   },
   {
-    question: "Quels sont les modes de paiement acceptés ?",
+    question: "Quels sont les modes de paiement ?",
     answer:
       "Nous acceptons les cartes bancaires, PayPal, les virements bancaires et certains professionnels acceptent également les paiements en espèces.",
   },
