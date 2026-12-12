@@ -47,7 +47,9 @@ export function AccountOverview({
         onSelectTab={onSelectTab}
       />
       <History history={interventionHistory} />
-      <FavoriteClientsCard clients={data.favoriteClients} />
+      {user.role === "professional" && (
+        <FavoriteClientsCard clients={data.favoriteClients} />
+      )}
     </>
   )
 }

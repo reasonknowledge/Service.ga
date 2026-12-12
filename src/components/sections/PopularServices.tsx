@@ -1,98 +1,65 @@
-import { motion } from "motion/react"
-import {
-  Hammer,
-  Zap,
-  TreePine,
-  Car,
-  Baby,
-  Wrench,
-  Home,
-  Heart,
-  PaintBucket,
-} from "lucide-react"
+import JournalSpreadCarousel, {
+  type JournalSpread,
+} from "@/components/comons/services-popular"
+import { services } from "@/data/data-services"
 
-const services = [
+const serviceLabels: Record<string, string> = {
+  electrician: "Électricité",
+  plumber: "Plomberie",
+  pinter: "Peinture",
+  dresser: "Coiffure",
+  "maçon": "Maçonnerie",
+  driver: "Transport",
+  profesor: "Cours particuliers",
+  cleaner: "Désherbage",
+}
+
+const serviceSpreads: JournalSpread[] = [
   {
-    icon: Hammer,
-    name: "Maçonnerie",
-    description: "Construction et rénovation",
+    id: "nanny",
+    label: "Nounou",
+    image: "/babysitting.jpg",
+    alt: "Babysitting et garde d'enfants",
   },
-  {
-    icon: Zap,
-    name: "Électricité",
-    description: "Installation et dépannage",
-  },
-  {
-    icon: TreePine,
-    name: "Jardinage",
-    description: "Entretien et aménagement",
-  },
-  {
-    icon: Car,
-    name: "Transport",
-    description: "Chauffeur et livraison",
-  },
-  {
-    icon: Baby,
-    name: "Garde d'enfants",
-    description: "Nounou et baby-sitting",
-  },
-  {
-    icon: Wrench,
-    name: "Plomberie",
-    description: "Réparations et installation",
-  },
-  {
-    icon: Home,
-    name: "Ménage",
-    description: "Nettoyage et entretien",
-  },
-  {
-    icon: Heart,
-    name: "Santé",
-    description: "Soins et accompagnement",
-  },
-  {
-    icon: PaintBucket,
-    name: "Peinture",
-    description: "Décoration et rénovation",
-  },
+  ...services.map((service) => ({
+    id: service.id,
+    label: serviceLabels[service.id] ?? service.title,
+    image: service.img,
+    alt: service.title,
+  })),
 ]
 
 export function PopularServices() {
   return (
-    <section className=" px-6 py-16 sm:px-8 sm:py-20 dark:border-foreground">
+    <section className="px-6 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-16 text-center">
+        <div className="mb-8 text-center">
           <h2 className="mb-4 text-4xl font-bold text-gray-900 dark:text-white">
             Services populaires
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-300">
             Découvrez nos catégories de services les plus demandées
           </p>
+          <ul
+            aria-label="Catégories de services"
+            className="mt-5 flex flex-wrap justify-center gap-2"
+          >
+            {serviceSpreads.map((spread, index) => (
+              <li
+                key={spread.id ?? index}
+                className="rounded-full border border-neutral-200 bg-white/80 px-3 py-1 text-sm font-medium text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/80 dark:text-neutral-200"
+              >
+                {spread.label}
+              </li>
+            ))}
+          </ul>
         </div>
-
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {services.map((service, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
-              className="group cursor-pointer rounded-xl border bg-card p-6 transition-shadow hover:shadow dark:bg-card"
-            >
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-shadow group-hover:shadow-md">
-                <service.icon className="h-5 w-5 text-white" />
-              </div>
-              <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-                {service.name}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {service.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <JournalSpreadCarousel
+          spreads={serviceSpreads}
+          title="Services populaires"
+          height="min(72svh, 680px)"
+          autoPlay={3500}
+        />
       </div>
     </section>
   )

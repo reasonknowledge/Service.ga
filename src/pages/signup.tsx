@@ -379,7 +379,7 @@ export function Signup() {
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionnez votre genre" />
                 </SelectTrigger>
-                <SelectPopup>
+                <SelectPopup alignItemWithTrigger={false}>
                   {GENDERS.map((g) => (
                     <SelectItem key={g.value} value={g.value}>
                       {g.label}
@@ -393,7 +393,7 @@ export function Signup() {
             <motion.div {...fadeUp(3)} className="space-y-1.5">
               <Label>
                 <MapPin className="size-3.5 opacity-60" />
-                Wilaya (Ville)
+                Ville
               </Label>
               <Select
                 name="wilaya"
@@ -403,9 +403,9 @@ export function Signup() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Sélectionnez votre wilaya" />
+                  <SelectValue placeholder="Sélectionnez votre ville" />
                 </SelectTrigger>
-                <SelectPopup>
+                <SelectPopup alignItemWithTrigger={false}>
                   {WILAYAS.map((wilaya) => (
                     <SelectItem key={wilaya} value={wilaya}>
                       {wilaya}
@@ -431,7 +431,7 @@ export function Signup() {
                   <SelectTrigger>
                     <SelectValue placeholder="Sélectionnez votre quartier" />
                   </SelectTrigger>
-                  <SelectPopup>
+                  <SelectPopup alignItemWithTrigger={false}>
                     {QUARTIERS[selectedWilaya].map((quartier) => (
                       <SelectItem key={quartier} value={quartier}>
                         {quartier}

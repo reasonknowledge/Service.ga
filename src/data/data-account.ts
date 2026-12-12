@@ -60,11 +60,11 @@ export type StatisticDefinition =
 
 export const accountData = {
   user: {
-    name: "Marie Dupont",
-    email: "marie.dupont@email.com",
-    phone: "+213 555 123 456",
-    location: "Alger",
-    role: "client",
+    name: "Karim Benali",
+    email: "karim.benali@email.com",
+    phone: "+213 555 987 654",
+    location: "Hydra, Alger",
+    role: "professional",
     joinedDate: "Janvier 2024",
     favorites: 12,
     bookings: 5,

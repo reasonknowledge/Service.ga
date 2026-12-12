@@ -1,18 +1,20 @@
 import { ChevronRight, Heart } from "lucide-react"
 import { motion } from "motion/react"
-
-export interface Favorite {
-  name: string
-  category: string
-  location: string
-}
+import type { FavoriteClient, FavoriteProfessional } from "@/data/data-account"
 
 interface FavoritesProps {
-  favorites: Favorite[]
+  favorites: (FavoriteClient | FavoriteProfessional)[]
+  favoriteType: "clients" | "professionals"
   onBack: () => void
 }
 
-export function Favorites({ favorites, onBack }: FavoritesProps) {
+export function Favorites({
+  favorites,
+  favoriteType,
+  onBack,
+}: FavoritesProps) {
+  const showingClients = favoriteType === "clients"
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 14 }}
@@ -22,10 +24,12 @@ export function Favorites({ favorites, onBack }: FavoritesProps) {
     >
       <div className="border-b border-neutral-100 px-5 py-5 sm:px-7 dark:border-neutral-800">
         <h2 className="text-xl font-bold text-neutral-950 dark:text-white">
-          Mes favoris
+          {showingClients ? "Clients qui ont aimé votre profil" : "Mes favoris"}
         </h2>
         <p className="mt-1 text-sm text-neutral-500">
-          Retrouvez les professionnels enregistrés
+          {showingClients
+            ? "Nom et e-mail des clients qui ont ajouté votre profil à leurs favoris"
+            : "Retrouvez les professionnels enregistrés"}
         </p>
       </div>
 
@@ -44,7 +48,9 @@ export function Favorites({ favorites, onBack }: FavoritesProps) {
                 {favorite.name}
               </p>
               <p className="mt-1 text-xs text-neutral-500">
-                {favorite.category} · {favorite.location}
+                {"email" in favorite
+                  ? favorite.email
+                  : `${favorite.category} · ${favorite.location}`}
               </p>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300" />

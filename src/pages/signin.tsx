@@ -39,6 +39,13 @@ export function Signin() {
 
       // Sauvegarder le token
       localStorage.setItem("token", data.token)
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          ...(data.professional ?? {}),
+          role: "professional",
+        }),
+      )
 
       // Rediriger vers la catégorie du professionnel
       const category = data.professional?.category

@@ -126,7 +126,14 @@ export function Account() {
 
             {activeTab === "favorites" && (
               <Favorites
-                favorites={accountData.favoriteProfessionals}
+                favorites={
+                  user.role === "professional"
+                    ? accountData.favoriteClients
+                    : accountData.favoriteProfessionals
+                }
+                favoriteType={
+                  user.role === "professional" ? "clients" : "professionals"
+                }
                 onBack={() => selectTab("overview")}
               />
             )}
