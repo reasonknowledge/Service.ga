@@ -29,7 +29,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
-      <div className="relative flex h-screen w-full items-start justify-start bg-[url(lading.png)] bg-cover bg-center p-8 sm:p-20 sm:pt-40">
+      <div className="relative flex h-screen w-full items-start justify-start bg-[url('/lading.png')] bg-cover bg-center p-8 sm:p-20 sm:pt-40">
         {/* Overlay pour la lisibilité du texte */}
         <div className="absolute inset-0 bg-black/40" />
 
