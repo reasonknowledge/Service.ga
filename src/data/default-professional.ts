@@ -10,7 +10,10 @@ export interface ProfessionalProfile extends PropsComons {
   schedule: WorkingHours[]
 }
 
-export const defaultProfessional: ProfessionalProfile & { price: number } = {
+export const defaultProfessional: ProfessionalProfile & {
+  price: number
+  category: NonNullable<ProfessionalProfile["category"]>
+} = {
   id: 1,
   name: "Karim Benali",
   email: "karim.benali@example.com",
