@@ -34,6 +34,8 @@ interface PricingCardProps {
   CTA: string
   benefits: Array<{ text: string; checked: boolean }>
   className?: string
+  featured?: boolean
+  buttonTextClassName?: string
   onSubscribe?: (plan: {
     tier: string
     price: string
@@ -49,6 +51,8 @@ export const PricingCard = ({
   CTA,
   benefits,
   className,
+  featured = false,
+  buttonTextClassName,
   onSubscribe,
 }: PricingCardProps) => {
   return (
@@ -67,6 +71,11 @@ export const PricingCard = ({
         )}
       >
         <div className="flex flex-col items-center border-b border-zinc-200 pb-6 dark:border-zinc-700">
+          {featured && (
+            <span className="mb-4 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              Formule mise en avant
+            </span>
+          )}
           <span className="mb-6 inline-block text-zinc-900 dark:text-black">
             {tier}
           </span>
@@ -84,8 +93,11 @@ export const PricingCard = ({
         </div>
         <Button
           style={{ borderRadius: "12px" }}
-          className="w-full rounded-xl border-none dark:bg-white"
-          variant={tier === "Pro" ? "default" : "ghost"}
+          className={cn(
+            "w-full rounded-xl border-none dark:bg-white",
+            buttonTextClassName
+          )}
+          variant={featured ? "default" : "ghost"}
           onClick={() => onSubscribe?.({ tier, price, priceValue })}
         >
           {CTA}

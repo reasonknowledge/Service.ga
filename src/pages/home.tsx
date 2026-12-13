@@ -15,6 +15,26 @@ import { SpinRingStats } from "@/components/comons/professional-premium"
 import { FAQ } from "@/components/sections/FAQ"
 import { CallToAction } from "@/components/sections/CallToAction"
 
+const sharedPricingBenefits = [
+  { text: "Présentation de votre métier et de vos honoraires", checked: true },
+  { text: "Gestion de vos réservations", checked: true },
+  { text: "Accès aux avis et aux notes", checked: true },
+  { text: "Assistance par e-mail", checked: true },
+]
+
+const monthlyPricingBenefits = [
+  {
+    text: "Profil mis en avant sur la page d’accueil (non inclus)",
+    checked: false,
+  },
+  ...sharedPricingBenefits,
+]
+
+const featuredPricingBenefits = [
+  { text: "Profil mis en avant sur la page d’accueil", checked: true },
+  ...sharedPricingBenefits,
+]
+
 export function Home() {
   const navigate = useNavigate()
   const words = `Maçon, Electricien, Jardinier, Chaufeur, Nounou, et bien plus. Trouvez votre professionnel idéal tout près de chez vous.`
@@ -119,57 +139,42 @@ export function Home() {
         <div className="mx-auto max-w-6xl">
           <div className="mb-12 text-center sm:mb-16">
             <h2 className="mb-4 text-2xl font-bold text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
-              Choisissez votre formule
+              Choisissez votre durée
             </h2>
             <p className="text-base text-gray-600 sm:text-lg dark:text-gray-300">
-              Des tarifs adaptés à tous vos besoins
+              Choisissez votre durée de paiement : mensuelle, trimestrielle ou annuelle.
             </p>
           </div>
           <div className="mx-auto grid grid-cols-1 gap-6 p-4 sm:w-4xl sm:grid-cols-2 sm:p-0 lg:grid-cols-3">
             <PricingCard
-              tier="Basique"
-              price="9€/mois"
-              priceValue={5900}
-              bestFor="Pour les particuliers"
-              CTA="Commencer"
-              benefits={[
-                { text: "Jusqu'à 5 services par mois", checked: true },
-                { text: "Support par email", checked: true },
-                { text: "Accès aux avis", checked: true },
-                { text: "Notifications push", checked: false },
-                { text: "Professionnels vérifiés", checked: false },
-              ]}
+              tier="Mensuel"
+              price="2 000 FCFA / mois"
+              priceValue={2000}
+              bestFor="Paiement chaque mois, sans engagement annuel"
+              CTA="Choisir le mensuel"
+              benefits={monthlyPricingBenefits}
+              buttonTextClassName="text-black"
             />
 
             <PricingCard
-              tier="Pro"
-              price="29€/mois"
-              priceValue={19000}
-              bestFor="Pour les professionnels"
-              CTA="S'abonner"
-              benefits={[
-                { text: "Services illimités", checked: true },
-                { text: "Support prioritaire 24/7", checked: true },
-                { text: "Accès aux avis et notes", checked: true },
-                { text: "Notifications push", checked: true },
-                { text: "Professionnels vérifiés", checked: true },
-              ]}
+              tier="Trimestriel"
+              price="7 000 FCFA / 3 mois"
+              priceValue={7000}
+              bestFor="3 mois couverts · soit environ 2 333 FCFA / mois"
+              CTA="Choisir le trimestriel"
+              benefits={featuredPricingBenefits}
+              featured
               className="scale-105 border-primary shadow-lg"
             />
 
             <PricingCard
-              tier="Enterprise"
-              price="99€/mois"
-              priceValue={65000}
-              bestFor="Pour les entreprises"
-              CTA="Nous contacter"
-              benefits={[
-                { text: "Services illimités", checked: true },
-                { text: "Support dédié", checked: true },
-                { text: "Accès premium aux avis", checked: true },
-                { text: "API personnalisée", checked: true },
-                { text: "Tableau de bord avancé", checked: true },
-              ]}
+              tier="Annuel"
+              price="15 000 FCFA / an"
+              priceValue={15000}
+              bestFor="12 mois couverts · soit 1 250 FCFA / mois"
+              CTA="Choisir l'annuel"
+              benefits={featuredPricingBenefits}
+              buttonTextClassName="text-black"
             />
           </div>
         </div>
