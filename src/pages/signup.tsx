@@ -1,9 +1,9 @@
-import { useState } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { useCallback, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
 import { apiEndpoints } from "@/config/api"
 import { motion } from "motion/react"
+import { toast } from "sonner"
 import {
-  Check,
   User,
   Lock,
   Phone,
@@ -27,8 +27,8 @@ import {
   SelectPopup,
   SelectItem,
 } from "@/components/ui/select"
-import SingleImageUpload from "@/components/originui/comp-546"
 import SignupModal from "@/components/comons/signup-modal"
+import type { SignupProfile } from "@/components/comons/signup-modal"
 import {
   DAYS,
   GENDERS,
@@ -44,73 +44,32 @@ const fadeUp = (i: number) =>
     transition: { delay: 0.15 + i * 0.07, duration: 0.45, ease: "easeOut" },
   }) as const
 
+const DEFAULT_PROFESSIONAL_PHOTO = "/default-professional.svg"
+
 export function Signup() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
 
-  // Récupérer les paramètres d'URL après paiement
-  const planFromUrl = searchParams.get("plan")
-  const paymentStatus = searchParams.get("payment")
-  const phoneFromUrl = searchParams.get("phone")
-
-  const [days, setDays] = useState<Record<string, boolean>>({})
-  const [selectedWilaya, setSelectedWilaya] = useState<string>("")
-  const [selectedGender, setSelectedGender] = useState<string>("")
-  const [selectedCity, setSelectedCity] = useState<string>("")
-  const [selectedCategory, setSelectedCategory] = useState<string>("")
-  const [loading, setLoading] = useState(false)
+  const [days, setDays] = useState<Record<string, boolean>>({
+    lundi: true,
+    mardi: true,
+    mercredi: true,
+    jeudi: true,
+    vendredi: true,
+  })
+  const [selectedWilaya, setSelectedWilaya] = useState<string>("Libreville")
+  const [selectedGender, setSelectedGender] = useState<string>("M")
+  const [selectedCity, setSelectedCity] = useState<string>("Charbonnages")
+  const [selectedCategory, setSelectedCategory] = useState<string>("electrician")
   const [error, setError] = useState<string | null>(null)
-  const [profilePhoto, setProfilePhoto] = useState<File | null>(null)
-
   // État pour la modal de paiement
   const [modalOpen, setModalOpen] = useState(false)
-  const [pendingFormData, setPendingFormData] = useState<FormData | null>(null)
+  const [pendingFormData, setPendingFormData] =
+    useState<SignupProfile | null>(null)
 
-  // Pré-remplir le téléphone depuis l'URL
-  const [phoneNumber, setPhoneNumber] = useState<string>(phoneFromUrl || "")
-
-  // Fonction pour soumettre les données après paiement réussi
-  const submitFormData = async (
-    formData: FormData,
-    plan: string,
-    transactionRef: string
-  ) => {
-    setLoading(true)
-    try {
-      // Ajouter les infos de paiement
-      formData.set("payment_status", "verified")
-      formData.set("transaction_ref", transactionRef)
-      formData.set("subscription_plan", plan)
-
-      // Debug: voir ce qui est envoyé
-      console.log("Email envoyé:", formData.get("email"))
-
-      const response = await fetch(apiEndpoints.professionals.register, {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Erreur lors de l'inscription")
-      }
-
-      // Succès - rediriger vers la page de services dédiée à la catégorie choisie
-      navigate(`/services/${selectedCategory}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Gestion du succès du paiement
-  const handlePaymentSuccess = (plan: string, transactionRef: string) => {
-    if (pendingFormData) {
-      submitFormData(pendingFormData, plan, transactionRef)
-    }
-  }
+  const handlePaymentSuccess = useCallback(() => {
+    toast.success("Compte créé avec succès ! Vous pouvez maintenant vous connecter.")
+    navigate("/signin")
+  }, [navigate])
 
   const toggleDay = (id: string) =>
     setDays((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -251,12 +210,10 @@ export function Signup() {
             <p className="mt-1.5 text-sm text-muted-foreground">
               Rejoignez la communauté des professionnels
             </p>
-            {paymentStatus === "verified" && (
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                <Check className="h-4 w-4" />
-                Paiement {planFromUrl || "Pro"} confirmé
-              </div>
-            )}
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+              Données fictives préremplies pour les essais Sandbox. Remplacez-les
+              avant toute inscription réelle.
+            </p>
           </motion.div>
 
           <form
@@ -306,25 +263,8 @@ export function Signup() {
                 formData.set("city", selectedCity)
               }
 
-              // Le prix est envoyé comme nombre
-              const priceValue = formData.get("price")
-              if (priceValue) {
-                formData.set("price", priceValue)
-              }
-
-              // Ajouter la photo de profil au FormData
-              if (profilePhoto) {
-                formData.set("photo", profilePhoto)
-              }
-              if (disponibility) {
-                formData.append("disponibility", disponibility)
-              }
-              // Ajouter le rôle
-              formData.append("role", "professional")
-
-              // Supprimer confirmPassword et les champs de jour avant envoi
-              formData.delete("confirmPassword")
-              DAYS.forEach((day) => formData.delete(`day_${day.id}`))
+              formData.set("photo", DEFAULT_PROFESSIONAL_PHOTO)
+              formData.set("disponibility", disponibility || "Non précisée")
 
               // Vérifier si l'email existe déjà avant d'ouvrir la modal
               const email = formData.get("email") as string
@@ -345,8 +285,23 @@ export function Signup() {
                 console.log("Impossible de vérifier l'email:", err)
               }
 
-              // Stocker les données et ouvrir la modal de paiement
-              setPendingFormData(formData)
+              const profileData: SignupProfile = {
+                name: String(formData.get("name") ?? ""),
+                gender: selectedGender as "F" | "M",
+                description: String(formData.get("description") ?? ""),
+                photo: DEFAULT_PROFESSIONAL_PHOTO,
+                price: String(formData.get("price") ?? ""),
+                disponibility: disponibility || "Non précisée",
+                city: String(formData.get("city") ?? ""),
+                wilaya: String(formData.get("wilaya") ?? ""),
+                telephone: String(formData.get("telephone") ?? ""),
+                email,
+                category: selectedCategory,
+                portfolio: [],
+                password,
+              }
+
+              setPendingFormData(profileData)
               setModalOpen(true)
             }}
           >
@@ -360,6 +315,7 @@ export function Signup() {
                 id="username"
                 name="name"
                 placeholder="ex: jean_dupont"
+                defaultValue="Test Professionnel"
                 required
               />
             </motion.div>
@@ -371,6 +327,7 @@ export function Signup() {
                 Genre
               </Label>
               <Select
+                value={selectedGender}
                 required
                 onValueChange={(v) =>
                   typeof v === "string" && setSelectedGender(v)
@@ -397,10 +354,13 @@ export function Signup() {
               </Label>
               <Select
                 name="wilaya"
+                value={selectedWilaya}
                 required
-                onValueChange={(value) =>
-                  typeof value === "string" && setSelectedWilaya(value)
-                }
+                onValueChange={(value) => {
+                  if (typeof value !== "string") return
+                  setSelectedWilaya(value)
+                  setSelectedCity("")
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionnez votre ville" />
@@ -423,6 +383,7 @@ export function Signup() {
               </Label>
               {selectedWilaya && QUARTIERS[selectedWilaya] ? (
                 <Select
+                  value={selectedCity}
                   required
                   onValueChange={(v) =>
                     typeof v === "string" && setSelectedCity(v)
@@ -469,6 +430,7 @@ export function Signup() {
                   name="password"
                   type="password"
                   placeholder="••••••••"
+                  defaultValue="TestSandbox123!"
                   required
                 />
               </div>
@@ -482,6 +444,7 @@ export function Signup() {
                   name="confirmPassword"
                   type="password"
                   placeholder="••••••••"
+                  defaultValue="TestSandbox123!"
                   required
                 />
               </div>
@@ -494,6 +457,7 @@ export function Signup() {
                 Professionnel de
               </Label>
               <Select
+                value={selectedCategory}
                 required
                 onValueChange={(v) =>
                   typeof v === "string" && setSelectedCategory(v)
@@ -523,6 +487,7 @@ export function Signup() {
                 name="price"
                 type="number"
                 placeholder="ex: 15 000"
+                defaultValue="10000"
                 min={0}
                 required
               />
@@ -539,6 +504,7 @@ export function Signup() {
                 name="description"
                 placeholder="Décrivez vos services, expérience, etc."
                 rows={4}
+                defaultValue="Profil fictif utilisé pour tester l'inscription SasPay en Sandbox."
               />
             </motion.div>
 
@@ -581,25 +547,20 @@ export function Signup() {
               <div className="space-y-1.5">
                 <Label htmlFor="telephone">
                   <Phone className="size-3.5 opacity-60" />
-                  Téléphone
+                  Téléphone professionnel
                 </Label>
                 <Input
                   id="telephone"
                   name="telephone"
                   type="tel"
-                  placeholder="+241 XX XX XX XX"
+                  placeholder="0XX XX XX XX ou +241 XX XX XX XX"
+                  defaultValue="+241 77 00 00 00"
                   required
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  disabled={!!phoneFromUrl}
-                  className={phoneFromUrl ? "bg-gray-100 dark:bg-zinc-800" : ""}
                 />
-                {phoneFromUrl && (
-                  <p className="text-xs text-green-600 dark:text-green-400">
-                    <Check className="mr-1 inline h-3 w-3" />
-                    Vérifié via paiement mobile
-                  </p>
-                )}
+                <p className="text-xs text-muted-foreground">
+                  Numéro affiché sur votre profil ; il peut être différent du
+                  numéro utilisé pour payer.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="email">
@@ -611,49 +572,26 @@ export function Signup() {
                   name="email"
                   type="email"
                   placeholder="vous@exemple.com"
+                  defaultValue="test.professionnel@example.com"
                   required
                   onChange={() => setError(null)}
                 />
               </div>
             </motion.div>
 
-            {/* Photo upload */}
+            {/* Temporary profile photo */}
             <motion.div {...fadeUp(11)} className="space-y-1.5">
               <Label>Photo de profil</Label>
-
-              {/* Gender default icon preview */}
-              {!profilePhoto && selectedGender && (
-                <div className="flex items-center gap-3 rounded-lg border border-dashed border-input bg-muted/30 p-3">
-                  <div
-                    className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full ${selectedGender === "M" ? "bg-blue-100" : "bg-pink-100"}`}
-                  >
-                    {selectedGender === "M" ? (
-                      <User className="h-10 w-10 text-blue-500" />
-                    ) : (
-                      <User className="h-10 w-10 text-pink-500" />
-                    )}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">
-                      Photo par défaut (
-                      {selectedGender === "M" ? "Homme" : "Femme"})
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Vous pouvez uploader votre propre photo (max 2 Mo)
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <SingleImageUpload
-                onFileChange={(file) => {
-                  if (file && file.file instanceof File) {
-                    setProfilePhoto(file.file)
-                  } else {
-                    setProfilePhoto(null)
-                  }
-                }}
-              />
+              <div className="flex items-center gap-3 rounded-lg border border-dashed border-input bg-muted/30 p-3">
+                <img
+                  src={DEFAULT_PROFESSIONAL_PHOTO}
+                  alt="Avatar provisoire du profil professionnel"
+                  className="size-16 rounded-full object-cover"
+                />
+                <p className="text-sm text-muted-foreground">
+                  Avatar provisoire. Vous pourrez ajouter votre photo plus tard.
+                </p>
+              </div>
             </motion.div>
 
             {/* Error message */}
@@ -672,9 +610,8 @@ export function Signup() {
                 type="submit"
                 size="lg"
                 className="w-full"
-                disabled={loading}
               >
-                {loading ? "Création en cours..." : "Créer mon compte"}
+                Continuer vers le paiement
               </Button>
             </motion.div>
 
@@ -710,6 +647,7 @@ export function Signup() {
         open={modalOpen}
         onOpenChange={setModalOpen}
         onPaymentSuccess={handlePaymentSuccess}
+        signupData={pendingFormData}
       />
     </div>
   )

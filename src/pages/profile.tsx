@@ -56,56 +56,56 @@ export function Profile({ user }: { user: ProfileUser }) {
               {user.name}
             </h3>
             <p className="truncate text-sm text-neutral-500">{user.email}</p>
-            <span className="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold capitalize text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <span className="mt-2 inline-flex rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold capitalize text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
               {user.role === "professional" ? "Professionnel" : "Client"}
             </span>
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-2xl border border-neutral-100 p-4 dark:border-neutral-800">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+          <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800/60">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
               <User className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-neutral-400">Nom complet</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Nom complet</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-700 dark:text-neutral-300">
                 {user.name}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-neutral-100 p-4 dark:border-neutral-800">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+          <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800/60">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
               <Mail className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-neutral-400">Adresse email</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Adresse email</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-700 dark:text-neutral-300">
                 {user.email}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-neutral-100 p-4 dark:border-neutral-800">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+          <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800/60">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
               <Phone className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-neutral-400">Téléphone</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Téléphone</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-700 dark:text-neutral-300">
                 {user.phone || "Non renseigné"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-neutral-100 p-4 dark:border-neutral-800">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+          <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800/60">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
               <MapPin className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-neutral-400">Localisation</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Localisation</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-neutral-700 dark:text-neutral-300">
                 {user.location || "Non renseigné"}
               </p>
             </div>

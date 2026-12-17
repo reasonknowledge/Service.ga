@@ -33,7 +33,9 @@ export function AccountStatisticsCards({user,statistics}: AccountStatisticsCards
               duration: 0.45,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="rounded-3xl border border-neutral-200/80 bg-white p-4 shadow-[0_12px_40px_rgba(15,23,42,0.04)] sm:p-5 dark:border-neutral-800 dark:bg-neutral-900"
+            className={`rounded-3xl border border-neutral-200/80 bg-white p-4 shadow-[0_12px_40px_rgba(15,23,42,0.04)] sm:p-5 dark:border-neutral-800 dark:bg-neutral-900 ${
+              index === 2 ? "col-span-2 sm:col-span-1" : ""
+            }`}
           >
             <div className="flex items-center justify-between">
               <div>
@@ -44,9 +46,7 @@ export function AccountStatisticsCards({user,statistics}: AccountStatisticsCards
                   {value}
                 </p>
               </div>
-              <div
-                className={`flex h-11 w-11 items-center justify-center rounded-2xl ${stat.tone}`}
-              >
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                 <Icon className="h-5 w-5" />
               </div>
             </div>

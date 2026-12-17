@@ -142,7 +142,7 @@ export function Home() {
               Choisissez votre durée
             </h2>
             <p className="text-base text-gray-600 sm:text-lg dark:text-gray-300">
-              Choisissez votre durée de paiement : mensuelle, trimestrielle ou annuelle.
+              Choisissez votre abonnement : mensuelle, trimestrielle ou annuelle.
             </p>
           </div>
           <div className="mx-auto grid grid-cols-1 gap-6 p-4 sm:w-4xl sm:grid-cols-2 sm:p-0 lg:grid-cols-3">

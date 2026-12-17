@@ -27,7 +27,7 @@ export const defaultProfessional: ProfessionalProfile & {
   city: "Libreville",
   wilaya: "Estuaire",
   neighborhood: "Nzeng-Ayong",
-  rating: "4.8",
+  rating: "0",
   telephone: "+241 074 12 34 56",
   portfolio: [images.electrician, images.plomber, images.pinter],
   schedule: [

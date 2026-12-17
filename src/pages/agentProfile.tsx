@@ -1,4 +1,6 @@
-import { Link, useLocation } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { Link, useLocation, useParams } from "react-router-dom"
+import { useAuth } from "@/components/auth/AuthContext"
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,6 +11,7 @@ import {
   Star,
 } from "lucide-react"
 import { ImagesSlider } from "@/components/ui/images-slider"
+import { apiEndpoints } from "@/config/api"
 import type { PropsComons } from "@/components/comons/props-comons"
 import {
   defaultProfessional,
@@ -63,21 +66,182 @@ function getProfessionalFromState(state: unknown): PropsComons | undefined {
     : undefined
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function parseProfessionalResponse(payload: unknown): PropsComons {
+  if (!isRecord(payload) || !isProfessionalCategory(payload.category)) {
+    throw new Error("Les données du professionnel sont invalides.")
+  }
+
+  const id = payload.id
+  const name = payload.name
+  const gender = payload.gender
+  const price =
+    typeof payload.price === "number"
+      ? payload.price
+      : typeof payload.price === "string"
+        ? Number(payload.price)
+        : Number.NaN
+  const city = payload.wilaya
+  const neighborhood = payload.city
+  const portfolio = payload.portfolio
+
+  if (
+    typeof id !== "number" ||
+    typeof name !== "string" ||
+    (gender !== "F" && gender !== "M") ||
+    !Number.isFinite(price) ||
+    typeof city !== "string" ||
+    typeof neighborhood !== "string"
+  ) {
+    throw new Error("Les données du professionnel sont incomplètes.")
+  }
+  if (
+    portfolio !== null &&
+    portfolio !== undefined &&
+    (!Array.isArray(portfolio) ||
+      !portfolio.every((image): image is string => typeof image === "string"))
+  ) {
+    throw new Error("Le portfolio du professionnel est invalide.")
+  }
+
+  return {
+    id,
+    name,
+    gender,
+    category: payload.category,
+    price,
+    city,
+    wilaya: city,
+    neighborhood,
+    description:
+      typeof payload.description === "string" ? payload.description : undefined,
+    photo: typeof payload.photo === "string" ? payload.photo : undefined,
+    disponibility:
+      typeof payload.disponibility === "string"
+        ? payload.disponibility
+        : undefined,
+    rating:
+      typeof payload.rating === "number" && Number.isFinite(payload.rating)
+        ? String(payload.rating)
+        : typeof payload.rating === "string" && payload.rating.trim()
+          ? payload.rating
+          : "0",
+    telephone:
+      typeof payload.telephone === "string" ? payload.telephone : undefined,
+    email: typeof payload.email === "string" ? payload.email : undefined,
+    portfolio: Array.isArray(portfolio) ? portfolio : undefined,
+  }
+}
+
+function getApiError(payload: unknown): string | null {
+  if (isRecord(payload) && typeof payload.message === "string") {
+    return payload.message
+  }
+  return null
+}
+
 export function AgentProfile() {
+  const { id } = useParams()
   const location = useLocation()
+  const { user, status: authStatus } = useAuth()
   const cardData = getProfessionalFromState(location.state)
+  const [fetchedProfessional, setFetchedProfessional] =
+    useState<PropsComons | null>(null)
+  const [loading, setLoading] = useState(!!id)
+  const [profileError, setProfileError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) {
+      setFetchedProfessional(null)
+      setLoading(false)
+      setProfileError(null)
+      return
+    }
+
+    const controller = new AbortController()
+    setFetchedProfessional(null)
+    setLoading(true)
+    setProfileError(null)
+
+    async function loadProfessional() {
+      try {
+        const response = await fetch(apiEndpoints.professionals.byId(id), {
+          signal: controller.signal,
+        })
+        const responseText = await response.text()
+        let payload: unknown
+        try {
+          payload = JSON.parse(responseText)
+        } catch {
+          throw new Error(
+            `L’API a renvoyé une réponse invalide (HTTP ${response.status}).`
+          )
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            getApiError(payload) ??
+              `Impossible de charger ce professionnel (HTTP ${response.status}).`
+          )
+        }
+
+        setFetchedProfessional(parseProfessionalResponse(payload))
+      } catch (requestError) {
+        if (controller.signal.aborted) return
+        setProfileError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Une erreur est survenue pendant le chargement du profil."
+        )
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+
+    void loadProfessional()
+    return () => controller.abort()
+  }, [id])
+
+  const profileData = fetchedProfessional ?? cardData
+
+  if (id && !profileData && loading) {
+    return (
+      <p role="status" className="p-8 text-center text-muted-foreground">
+        Chargement du profil...
+      </p>
+    )
+  }
+  if (id && !profileData && profileError) {
+    return (
+      <div className="flex flex-col items-center gap-4 p-8 text-center">
+        <p role="alert" className="text-destructive">
+          {profileError}
+        </p>
+        <Link to="/services" className="font-medium underline">
+          Retour aux services
+        </Link>
+      </div>
+    )
+  }
+
   const professional: ProfessionalProfile = {
     ...defaultProfessional,
-    ...cardData,
-    schedule: cardData
+    ...profileData,
+    rating: profileData?.rating ?? "0",
+    schedule: profileData
       ? [
           {
-            day: cardData.disponibility || "Disponibilité",
+            day: profileData.disponibility || "Disponibilité",
             hours: "Horaires à confirmer",
           },
         ]
       : defaultProfessional.schedule,
   }
+  const isOwnProfessionalProfile =
+    user?.role === "professional" && user.id === professional.id
   const category = professional.category ?? defaultProfessional.category
   const price = professional.price ?? defaultProfessional.price
   const email = professional.email ?? defaultProfessional.email
@@ -122,17 +286,19 @@ export function AgentProfile() {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                    {professional.rating ?? defaultProfessional.rating}
+                    {professional.rating}
                   </span>
                 </div>
               </div>
             </div>
-            <Link
-              to="/signup-user"
-              className="inline-flex items-center justify-center rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-            >
-              Réserver une prestation
-            </Link>
+            {authStatus !== "loading" && !isOwnProfessionalProfile && (
+              <Link
+                to={`/booking/${professional.id}`}
+                className="inline-flex items-center justify-center rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+              >
+                Réserver une prestation
+              </Link>
+            )}
           </div>
         </section>
 

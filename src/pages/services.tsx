@@ -4,6 +4,8 @@ import { gsap } from "gsap"
 import { services } from "@/data/data-services"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { apiEndpoints } from "@/config/api"
+import { toast } from "sonner"
 import {
   Command,
   CommandCollection,
@@ -63,17 +65,82 @@ export function Services({
   const mobileRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const [imagesReady, setImagesReady] = useState(false)
   const [newProfession, setNewProfession] = useState("")
+  const [professionSubmitting, setProfessionSubmitting] = useState(false)
+  const [professionFeedback, setProfessionFeedback] = useState<{
+    type: "error"
+    message: string
+  } | null>(null)
   const [commandOpen, setCommandOpen] = useState(false)
+  const professionSubmitInProgress = useRef(false)
 
   const handleItemClick = () => {
     setCommandOpen(false)
   }
 
-  const handleSubmitProfession = (e: React.FormEvent) => {
+  const handleSubmitProfession = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Profession demandée:", newProfession)
-    setNewProfession("")
-    alert("Merci ! Votre demande a été prise en compte.")
+    if (professionSubmitInProgress.current) return
+
+    const profession = newProfession.trim()
+    if (profession.length < 2) {
+      setProfessionFeedback({
+        type: "error",
+        message: "Saisissez un nom de métier d’au moins 2 caractères.",
+      })
+      return
+    }
+
+    professionSubmitInProgress.current = true
+    setProfessionSubmitting(true)
+    setProfessionFeedback(null)
+
+    try {
+      const response = await fetch(apiEndpoints.contact.suggestProfession, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profession }),
+      })
+      let payload: unknown
+      try {
+        payload = await response.json()
+      } catch {
+        throw new Error(
+          "Le serveur a renvoyé une réponse invalide. Réessayez plus tard."
+        )
+      }
+      const responseMessage =
+        payload &&
+        typeof payload === "object" &&
+        "message" in payload &&
+        typeof payload.message === "string"
+          ? payload.message
+          : null
+
+      if (!response.ok) {
+        throw new Error(
+          responseMessage ?? "Impossible d’envoyer votre suggestion."
+        )
+      }
+      if (!responseMessage) {
+        throw new Error(
+          "Le serveur n’a pas confirmé l’envoi de votre suggestion."
+        )
+      }
+
+      setNewProfession("")
+      toast.success("Merci ! Votre suggestion de métier a été envoyée.")
+    } catch (requestError) {
+      setProfessionFeedback({
+        type: "error",
+        message:
+          requestError instanceof Error
+            ? requestError.message
+            : "Impossible d’envoyer votre suggestion.",
+      })
+    } finally {
+      professionSubmitInProgress.current = false
+      setProfessionSubmitting(false)
+    }
   }
 
   useEffect(() => {
@@ -292,25 +359,46 @@ export function Services({
       <div className="mx-auto flex justify-center rounded-2xl border border-border bg-gray-50 p-2 dark:bg-card sm:w-md md:p-8">
         <form
           onSubmit={handleSubmitProfession}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          className="flex w-full max-w-xl flex-col gap-3"
         >
-          <div className="flex flex-col gap-3 text-center">
-            <h1 className="sm:text-md text-sm">
-              Vous ne trouvez pas votre metier ? Ajoutez-le
-            </h1>
-            <div className="flex gap-3">
+          <div className="flex flex-col gap-3">
+            <h2 className="text-center text-sm sm:text-base">
+              Vous ne trouvez pas votre métier ? Ajoutez-le
+            </h2>
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Input
                 id="profession"
+                name="profession"
                 type="text"
-                placeholder="Ex: Menuisier, Jardinier..."
+                aria-label="Nom du métier à suggérer"
+                placeholder="Ex. : Menuisier, jardinier..."
                 value={newProfession}
-                onChange={(e) => setNewProfession(e.target.value)}
+                onChange={(e) => {
+                  setNewProfession(e.target.value)
+                  setProfessionFeedback(null)
+                }}
+                minLength={2}
+                maxLength={100}
+                autoComplete="off"
                 required
+                disabled={professionSubmitting}
               />
-              <Button type="submit" className="sm:w-auto">
-                Soumettre
+              <Button
+                type="submit"
+                className="sm:w-auto"
+                disabled={professionSubmitting || newProfession.trim().length < 2}
+              >
+                {professionSubmitting ? "Envoi..." : "Envoyer"}
               </Button>
             </div>
+            {professionFeedback && (
+              <p
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {professionFeedback.message}
+              </p>
+            )}
           </div>
         </form>
       </div>

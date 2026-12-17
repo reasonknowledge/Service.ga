@@ -21,7 +21,34 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { AuthPromptDialog } from "@/components/auth/AuthPromptDialog"
+import { useAuth } from "@/components/auth/AuthContext"
 import type { PropsComons } from "@/components/comons/props-comons"
+import { toast } from "sonner"
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isLikesResponse(
+  value: unknown
+): value is { totalLikes: number; isLikedByUser: boolean } {
+  return (
+    isRecord(value) &&
+    typeof value.totalLikes === "number" &&
+    typeof value.isLikedByUser === "boolean"
+  )
+}
+
+function isFavoriteMutationResponse(
+  value: unknown
+): value is { totalLikes: number; clientFavorites: number } {
+  return (
+    isRecord(value) &&
+    typeof value.totalLikes === "number" &&
+    typeof value.clientFavorites === "number"
+  )
+}
 
 // Fonction pour abréger les jours
 function abbreviateDays(disponibility: string | undefined): string {
@@ -34,41 +61,25 @@ function abbreviateDays(disponibility: string | undefined): string {
     lower.includes("7 jours") ||
     lower.includes("tous les jours")
   ) {
-    return "Lun-Dim"
+    return "Lun · Mar · Mer · Jeu · Ven · Sam · Dim"
   }
 
   const dayMap: Record<string, string> = {
-    Lundi: "Lun",
-    Mardi: "Mar",
-    Mercredi: "Mer",
-    Jeudi: "Jeu",
-    Vendredi: "Ven",
-    Samedi: "Sam",
-    Dimanche: "Dim",
+    lundi: "Lun",
+    mardi: "Mar",
+    mercredi: "Mer",
+    jeudi: "Jeu",
+    vendredi: "Ven",
+    samedi: "Sam",
+    dimanche: "Dim",
   }
 
   let result = disponibility
   Object.entries(dayMap).forEach(([full, abbrev]) => {
-    result = result.replace(new RegExp(full, "g"), abbrev)
+    result = result.replace(new RegExp(full, "gi"), abbrev)
   })
 
   return result
-}
-
-// Récupérer le token JWT depuis localStorage
-const getToken = (): string | null => {
-  return localStorage.getItem("token")
-}
-
-// Récupérer l'ID utilisateur (à remplacer par votre système d'auth)
-const getCurrentUserId = (): number | null => {
-  // Exemple: récupérer depuis localStorage ou context
-  const user = localStorage.getItem("user")
-  if (user) {
-    const parsed = JSON.parse(user)
-    return parsed.id || null
-  }
-  return null
 }
 
 export function ProfessionnalCard({
@@ -80,9 +91,11 @@ export function ProfessionnalCard({
 }) {
   const cardId = useId()
   const navigate = useNavigate()
+  const { user, status: authStatus, refresh, updateFavorites } = useAuth()
   const [isLiked, setIsLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+  const [authPromptOpen, setAuthPromptOpen] = useState(false)
   const profilePath = `/professional/${data.id ?? "default"}`
 
   const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -109,73 +122,69 @@ export function ProfessionnalCard({
 
     const fetchLikeStatus = async () => {
       try {
-        const userId = getCurrentUserId()
-        const url = apiEndpoints.professionals.likes(
-          data.id as number,
-          userId?.toString() || null
-        )
-        const response = await fetch(url)
-        if (response.ok) {
-          const data = await response.json()
-          setIsLiked(data.isLikedByUser)
-          setLikeCount(data.totalLikes)
+        const url = apiEndpoints.professionals.likes(data.id)
+        const response = await fetch(url, { credentials: "include" })
+        if (!response.ok) {
+          throw new Error(
+            `Impossible de charger les favoris (HTTP ${response.status}).`
+          )
         }
+        const payload: unknown = await response.json()
+        if (!isLikesResponse(payload)) {
+          throw new Error("La réponse des favoris est invalide.")
+        }
+        setIsLiked(payload.isLikedByUser)
+        setLikeCount(payload.totalLikes)
       } catch (err) {
         console.error("Erreur lors du chargement des likes:", err)
       }
     }
 
     fetchLikeStatus()
-  }, [data.id])
+  }, [data.id, user?.id])
 
   const toggleLike = async () => {
     if (!data.id || isLoading) return
-
-    const token = getToken()
-    if (!token) {
-      alert("Veuillez vous connecter pour liker")
+    if (authStatus === "loading") return
+    if (!user) {
+      setAuthPromptOpen(true)
+      return
+    }
+    if (user.role !== "client") {
+      toast.error("Les favoris sont réservés aux comptes clients.")
       return
     }
 
     setIsLoading(true)
     try {
       const url = apiEndpoints.professionals.like(data.id)
-
-      if (isLiked) {
-        // Unlike (DELETE)
-        const response = await fetch(url, {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.ok) {
-          const result = await response.json()
-          setIsLiked(false)
-          setLikeCount(result.totalLikes)
-        } else if (response.status === 401) {
-          alert("Session expirée. Veuillez vous reconnecter.")
-        }
+      const response = await fetch(url, {
+        method: isLiked ? "DELETE" : "POST",
+        credentials: "include",
+      })
+      if (response.status === 401) {
+        setAuthPromptOpen(true)
+        await refresh().catch(() => null)
+      } else if (!response.ok) {
+        throw new Error(
+          `Impossible de modifier les favoris (HTTP ${response.status}).`
+        )
       } else {
-        // Like (POST)
-        const response = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.ok) {
-          const result = await response.json()
-          setIsLiked(true)
-          setLikeCount(result.totalLikes)
-        } else if (response.status === 401) {
-          alert("Session expirée. Veuillez vous reconnecter.")
+        const payload: unknown = await response.json()
+        if (!isFavoriteMutationResponse(payload)) {
+          throw new Error("La réponse de modification des favoris est invalide.")
         }
+        setIsLiked(!isLiked)
+        setLikeCount(payload.totalLikes)
+        updateFavorites(payload.clientFavorites)
       }
     } catch (err) {
       console.error("Erreur lors du like:", err)
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Impossible de modifier les favoris."
+      )
     } finally {
       setIsLoading(false)
     }
@@ -199,7 +208,7 @@ export function ProfessionnalCard({
           <Accordion>
             <AccordionItem value={`profil-${cardId}`}>
               <div className="relative flex min-h-36 gap-3 p-3">
-                <div className="relative z-10 shrink-0">
+                <div className="relative z-10 shrink-0 self-start">
                   <Avatar className="h-11 w-11">
                     <AvatarImage src={data.photo} alt={data.name} />
                     <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
@@ -207,10 +216,11 @@ export function ProfessionnalCard({
                   <button
                     type="button"
                     onClick={toggleLike}
-                    disabled={isLoading}
+                    disabled={isLoading || authStatus === "loading"}
                     aria-label={
                       isLiked ? "Retirer des favoris" : "Ajouter aux favoris"
                     }
+                    aria-pressed={isLiked}
                     className={`absolute right-0 bottom-0 flex h-5 w-5 translate-x-1/4 translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
                       isLiked
                         ? "bg-red-500 text-white"
@@ -238,9 +248,11 @@ export function ProfessionnalCard({
 
                   <div className="flex items-center gap-2 text-xs text-white/90">
                     <span className="capitalize">{data.category}</span>
-                    <span className="flex items-center text-[10px]">
-                      ⭐ {data.rating}
-                    </span>
+                    {data.rating && (
+                      <span className="flex items-center text-[10px]">
+                        ⭐ {data.rating}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -299,7 +311,6 @@ export function ProfessionnalCard({
                         .join(", ")}
                     </span>
                   </p>
-                  <p>{abbreviateDays(data.disponibility)}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <Tooltip>
@@ -339,14 +350,21 @@ export function ProfessionnalCard({
           >
             Voir le profil
           </Link>
+          <p className="px-3 pb-3 text-[10px] text-white/90">
+            {abbreviateDays(data.disponibility)}
+          </p>
         </div>
+        <AuthPromptDialog
+          open={authPromptOpen}
+          onOpenChange={setAuthPromptOpen}
+        />
       </div>
     )
   }
 
   return (
     <div
-      className="w-full cursor-pointer rounded-xl bg-card"
+      className="w-full cursor-pointer rounded-xl border border-border bg-card"
       role="link"
       tabIndex={0}
       aria-label={`Voir le profil de ${data.name}`}
@@ -357,15 +375,20 @@ export function ProfessionnalCard({
         <AccordionItem value={`profil-${cardId}`}>
           {/* header de la card */}
           <div className="flex gap-3 p-3">
-            <div className="relative z-10 shrink-0">
+            <div className="relative z-10 shrink-0 self-start">
               <Avatar className="h-11 w-11">
                 <AvatarImage src={data.photo} alt={data.name} />
                 <AvatarFallback>{data.name?.charAt(0)}</AvatarFallback>
               </Avatar>
               <button
+                type="button"
                 onClick={toggleLike}
-                disabled={isLoading}
-                className={`absolute bottom-5 right-0 flex h-5 w-5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
+                disabled={isLoading || authStatus === "loading"}
+                aria-label={
+                  isLiked ? "Retirer des favoris" : "Ajouter aux favoris"
+                }
+                aria-pressed={isLiked}
+                className={`absolute right-0 bottom-0 flex h-5 w-5 translate-x-1/4 translate-y-1/4 items-center justify-center rounded-full transition-all active:scale-90 ${
                   isLiked ? "bg-red-500 text-white" : "border bg-white text-gray-400 shadow-sm"
                 } ${isLoading ? "opacity-50" : ""}`}
               >
@@ -391,9 +414,11 @@ export function ProfessionnalCard({
               <div className="flex w-full items-center justify-between text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="capitalize">{data.category}</span>
-                  <span className="flex items-center text-[10px]">
-                    ⭐ {data.rating}
-                  </span>
+                  {data.rating && (
+                    <span className="flex items-center text-[10px]">
+                      ⭐ {data.rating}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1">
                   <MapPin size={11} className="shrink-0" />
@@ -401,18 +426,13 @@ export function ProfessionnalCard({
                 </div>
               </div>
 
-              {/* ligne 3 — dispo + quartier + boutons */}
-              <div className="mt-1 flex items-center justify-between gap-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <p className="text-[10px] whitespace-nowrap text-muted-foreground">
-                    {abbreviateDays(data.disponibility)}
-                  </p>
-                  {data.neighborhood && (
-                    <span className="max-w-25 truncate text-[10px] text-muted-foreground">
-                      · {data.neighborhood}
-                    </span>
-                  )}
-                </div>
+              {/* ligne 3 — quartier + boutons */}
+              <div className="mt-1 flex items-center justify-start gap-1">
+                {data.neighborhood && (
+                  <span className="max-w-25 truncate text-[10px] text-muted-foreground">
+                    · {data.neighborhood}
+                  </span>
+                )}
                 <div className="flex gap-1">
                   <Tooltip>
                     <TooltipTrigger
@@ -442,6 +462,9 @@ export function ProfessionnalCard({
                   </Link>
                 </div>
               </div>
+              <p className=" text-[10px] text-muted-foreground">
+                Disponible :{abbreviateDays(data.disponibility)}
+              </p>
             </div>
           </div>
 
@@ -489,6 +512,10 @@ export function ProfessionnalCard({
           </AccordionPanel>
         </AccordionItem>
       </Accordion>
+      <AuthPromptDialog
+        open={authPromptOpen}
+        onOpenChange={setAuthPromptOpen}
+      />
     </div>
   )
 }

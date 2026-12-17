@@ -16,8 +16,10 @@ import {
 interface AccountOverviewProps {
   data: {
     statistics: StatisticDefinition[]
-    nextIntervention: NextIntervention
+    nextIntervention: NextIntervention | null
     favoriteClients: FavoriteClient[]
+    favoriteClientsLoading: boolean
+    favoriteClientsError: string | null
   }
   user: UserData
   upcomingBookings: AccountBooking[]
@@ -48,7 +50,11 @@ export function AccountOverview({
       />
       <History history={interventionHistory} />
       {user.role === "professional" && (
-        <FavoriteClientsCard clients={data.favoriteClients} />
+        <FavoriteClientsCard
+          clients={data.favoriteClients}
+          isLoading={data.favoriteClientsLoading}
+          error={data.favoriteClientsError}
+        />
       )}
     </>
   )

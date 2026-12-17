@@ -32,12 +32,14 @@ export function AccountInformationCard({ user }: { user: UserData }) {
         {contactInfo.map((field) => (
           <div
             key={field.label}
-            className="flex items-center gap-3 rounded-2xl border border-neutral-100 p-3 dark:border-neutral-800"
+            className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-700 dark:bg-neutral-800/60"
           >
-            <field.icon className="h-4 w-4 shrink-0 text-neutral-400" />
+            <field.icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-neutral-400">{field.label}</p>
-              <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {field.label}
+              </p>
+              <p className="truncate text-sm font-medium text-neutral-700 dark:text-neutral-300">
                 {field.value}
               </p>
             </div>

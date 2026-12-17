@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 interface NavBottomProps {
   activeTab: string
   setActiveTab: (tab: string) => void
+  role: "client" | "professional"
 }
 
 const menuItems = [
@@ -22,8 +23,14 @@ const menuItems = [
   { id: "settings", label: "Paramètres", icon: Settings },
 ]
 
-export function NavBottom({ activeTab, setActiveTab }: NavBottomProps) {
+export function NavBottom({ activeTab, setActiveTab, role }: NavBottomProps) {
   const [, setSearchParams] = useSearchParams()
+  const visibleMenuItems =
+    role === "client"
+      ? menuItems.filter((item) =>
+          ["profile", "bookings", "favorites", "settings"].includes(item.id)
+        )
+      : menuItems
 
   function selectTab(id: string) {
     setActiveTab(id)
@@ -43,8 +50,13 @@ export function NavBottom({ activeTab, setActiveTab }: NavBottomProps) {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-white p-1.5 shadow-[0_8px_30px_rgba(15,23,42,.16)] sm:p-2 dark:border-neutral-800 dark:bg-neutral-900"
       >
-        <nav className="grid grid-cols-5 gap-1" aria-label="Navigation principale">
-          {menuItems.map((item) => {
+        <nav
+          className={`grid gap-1 ${
+            role === "client" ? "grid-cols-4" : "grid-cols-5"
+          }`}
+          aria-label="Navigation principale"
+        >
+          {visibleMenuItems.map((item) => {
             const Icon = item.icon
             const active = activeTab === item.id
 

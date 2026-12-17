@@ -53,7 +53,7 @@ export function AccountProfileCard({ user }: { user: UserData }) {
                 <h2 className="truncate text-base font-bold text-neutral-950 sm:text-xl dark:text-white">
                   {user.name}
                 </h2>
-                <CheckCircle2 className="h-4 w-4 shrink-0 fill-emerald-500 text-white dark:text-neutral-900" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 fill-neutral-500 text-white dark:fill-neutral-400 dark:text-neutral-900" />
               </div>
               <p className="mt-0.5 truncate text-xs text-neutral-500 sm:text-sm">
                 {user.email}
@@ -67,16 +67,16 @@ export function AccountProfileCard({ user }: { user: UserData }) {
         </div>
 
         <div className="mt-4 grid gap-2.5 border-t border-neutral-100 pt-4 sm:mt-5 sm:grid-cols-3 sm:gap-3 sm:pt-5 dark:border-neutral-800">
-          <div className="flex items-center gap-2.5 text-xs text-neutral-600 sm:text-sm dark:text-neutral-300">
-            <MapPin className="h-4 w-4 shrink-0 text-neutral-400" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-neutral-50 p-3 text-xs text-neutral-600 sm:text-sm dark:bg-neutral-800/60 dark:text-neutral-300">
+            <MapPin className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             {user.location || "Non renseigné"}
           </div>
-          <div className="flex items-center gap-2.5 text-xs text-neutral-600 sm:text-sm dark:text-neutral-300">
-            <Phone className="h-4 w-4 shrink-0 text-neutral-400" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-neutral-50 p-3 text-xs text-neutral-600 sm:text-sm dark:bg-neutral-800/60 dark:text-neutral-300">
+            <Phone className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             {user.phone || "Non renseigné"}
           </div>
-          <div className="flex items-center gap-2.5 text-xs text-neutral-600 sm:text-sm dark:text-neutral-300">
-            <Award className="h-4 w-4 shrink-0 text-neutral-400" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-neutral-50 p-3 text-xs text-neutral-600 sm:text-sm dark:bg-neutral-800/60 dark:text-neutral-300">
+            <Award className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             Membre depuis {user.joinedDate}
           </div>
         </div>

@@ -9,9 +9,11 @@ import { Input } from "../ui/input"
 import { Button } from "../ui/button"
 import { cn } from "@/lib/utils"
 import { apiEndpoints } from "@/config/api"
+import { useAuth } from "@/components/auth/AuthContext"
 
 export function SigninForm() {
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -28,20 +30,49 @@ export function SigninForm() {
       const response = await fetch(apiEndpoints.auth.loginProfessional, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Email ou mot de passe incorrect")
+      const responseText = await response.text()
+      let data: unknown = null
+      try {
+        data = JSON.parse(responseText)
+      } catch {
+        if (response.ok) {
+          throw new Error("Le serveur de connexion a renvoyé une réponse invalide.")
+        }
       }
 
-      // Sauvegarder le token
-      localStorage.setItem("token", data.token)
+      if (!response.ok) {
+        const message =
+          data &&
+          typeof data === "object" &&
+          "message" in data &&
+          typeof data.message === "string"
+            ? data.message
+            : "Email ou mot de passe incorrect"
+        throw new Error(message)
+      }
+
+      const currentUser = await refresh()
+      if (!currentUser) {
+        throw new Error(
+          "La connexion a réussi, mais la session n’a pas pu être vérifiée."
+        )
+      }
 
       // Rediriger vers la catégorie du professionnel
-      const category = data.professional?.category
+      const category =
+        data &&
+        typeof data === "object" &&
+        "professional" in data &&
+        data.professional &&
+        typeof data.professional === "object" &&
+        "category" in data.professional &&
+        typeof data.professional.category === "string"
+          ? data.professional.category
+          : null
       if (category) {
         navigate(`/services/category/${category}`)
       } else {
@@ -185,7 +216,7 @@ export function SigninForm() {
               </div>
               <div className="mt-2 text-right">
                 <Link
-                  to="#"
+                  to="/forgot-password"
                   className="text-xs font-medium text-blue-500 transition-colors hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   Mot de passe oublié ?
