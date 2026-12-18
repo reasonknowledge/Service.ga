@@ -34,7 +34,9 @@ function parseAccountUser(payload: unknown): UserData {
     typeof payload.id !== "number" ||
     typeof payload.name !== "string" ||
     typeof payload.email !== "string" ||
-    (payload.role !== "professional" && payload.role !== "client") ||
+    (payload.role !== "professional" &&
+      payload.role !== "client" &&
+      payload.role !== "admin") ||
     typeof payload.joinedAt !== "string" ||
     typeof payload.bookings !== "number" ||
     typeof payload.favorites !== "number" ||
@@ -43,6 +45,13 @@ function parseAccountUser(payload: unknown): UserData {
     throw new Error(
       "Les informations du compte reçues du serveur sont invalides."
     )
+  }
+  if (
+    payload.role === "admin" &&
+    payload.adminRole !== "super" &&
+    payload.adminRole !== "secondary"
+  ) {
+    throw new Error("Le rôle administrateur reçu du serveur est invalide.")
   }
 
   const joinedAt = new Date(payload.joinedAt)
@@ -72,6 +81,9 @@ function parseAccountUser(payload: unknown): UserData {
         : undefined,
     photo: typeof payload.photo === "string" ? payload.photo : undefined,
     role: payload.role,
+    ...(payload.role === "admin"
+      ? { adminRole: payload.adminRole }
+      : {}),
     joinedDate: joinedAt.toLocaleDateString("fr-FR", {
       month: "long",
       year: "numeric",

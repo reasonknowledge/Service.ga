@@ -38,6 +38,18 @@ export const apiEndpoints = {
     login: `${API_URL}/api/auth/login`,
     loginProfessional: `${API_URL}/api/auth/login/professional`,
     loginClient: `${API_URL}/api/auth/login/client`,
+    adminLogin: `${API_URL}/api/auth/admin/login`,
+    acceptAdminInvitation: `${API_URL}/api/auth/admin/invitations/accept`,
+  },
+  management: {
+    profiles: `${API_URL}/api/management/profiles`,
+    profile: (type: "client" | "professional", id: number) =>
+      `${API_URL}/api/management/profiles/${type}/${encodeURIComponent(id)}`,
+    admins: `${API_URL}/api/management/admins`,
+    admin: (id: number) =>
+      `${API_URL}/api/management/admins/${encodeURIComponent(id)}`,
+    stats: (year: number) =>
+      `${API_URL}/api/management/stats?year=${encodeURIComponent(year)}`,
   },
   users: {
     byId: (id: number) => `${API_URL}/api/users/${encodeURIComponent(id)}`,

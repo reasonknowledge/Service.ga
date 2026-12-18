@@ -1,4 +1,10 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react"
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react"
 import {
   Area,
   AreaChart,
@@ -74,21 +80,28 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  getManagementStatsForYear,
-  managementDemoProfiles,
-  managementDemoAdmins,
   managementYear,
   managementYears,
   managementPlanPrices,
-  type ManagementDemoAdmin,
-  type ManagementDemoProfile,
 } from "@/data/data-management"
+import {
+  createManagementClient,
+  deleteManagementAdmin,
+  deleteManagementProfile,
+  getManagementAdmins,
+  getManagementProfiles,
+  getManagementStats,
+  inviteManagementAdmin,
+  type ManagementAdmin,
+  type ManagementMonthlyStat,
+  type ManagementProfile,
+  type ManagementYearStats,
+} from "@/lib/management-api"
+import { useAuth } from "@/components/auth/AuthContext"
 import { QUARTIERS, WILAYAS } from "@/data/data-signup"
 import { toast } from "sonner"
 
-type MonthlyStats = ReturnType<
-  typeof getManagementStatsForYear
->["monthlyStats"][number]
+type MonthlyStats = ManagementMonthlyStat
 type ChartKey = keyof MonthlyStats
 
 interface ChartSeries {
@@ -278,7 +291,7 @@ function Metric({
   )
 }
 
-type ProfileFilter = "all" | ManagementDemoProfile["role"]
+type ProfileFilter = "all" | ManagementProfile["role"]
 
 interface ProfileDraft {
   name: string
@@ -286,8 +299,6 @@ interface ProfileDraft {
   phone: string
   city: string
   neighborhood: string
-  role: ManagementDemoProfile["role"]
-  specialty: string
 }
 
 const emptyProfileDraft: ProfileDraft = {
@@ -296,17 +307,19 @@ const emptyProfileDraft: ProfileDraft = {
   phone: "",
   city: "",
   neighborhood: "",
-  role: "client",
-  specialty: "",
 }
 
 function ProfileCard({
   profile,
   onDelete,
 }: {
-  profile: ManagementDemoProfile
-  onDelete: (profile: ManagementDemoProfile) => void
+  profile: ManagementProfile
+  onDelete: (profile: ManagementProfile) => void
 }) {
+  const joinedDate = new Date(profile.joinedAt)
+  const formattedJoinedDate = Number.isNaN(joinedDate.getTime())
+    ? profile.joinedAt
+    : new Intl.DateTimeFormat("fr-FR").format(joinedDate)
   const initials = profile.name
     .trim()
     .split(/\s+/)
@@ -357,7 +370,7 @@ function ProfileCard({
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Inscrit le {profile.joinedAt}
+            Inscrit le {formattedJoinedDate}
           </p>
         </div>
       </div>
@@ -376,7 +389,10 @@ function ProfileCard({
 }
 
 function ProfilesTab() {
-  const [profiles, setProfiles] = useState(managementDemoProfiles)
+  const [profiles, setProfiles] = useState<ManagementProfile[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
   const [filter, setFilter] = useState<ProfileFilter>("all")
   const [cityFilter, setCityFilter] = useState("all")
   const [neighborhoodFilter, setNeighborhoodFilter] = useState("all")
@@ -384,8 +400,32 @@ function ProfilesTab() {
   const [draft, setDraft] = useState<ProfileDraft>(emptyProfileDraft)
   const [formError, setFormError] = useState<string | null>(null)
   const [profileToDelete, setProfileToDelete] =
-    useState<ManagementDemoProfile | null>(null)
+    useState<ManagementProfile | null>(null)
 
+  useEffect(() => {
+    let active = true
+    setIsLoading(true)
+    setLoadError(null)
+    getManagementProfiles()
+      .then((result) => {
+        if (active) setProfiles(result)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de charger les profils."
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
   const availableCities = [...new Set(profiles.map((profile) => profile.city))]
     .sort((first, second) => first.localeCompare(second, "fr-FR"))
   const availableNeighborhoods = [
@@ -408,9 +448,10 @@ function ProfilesTab() {
   ).length
   const professionalCount = profiles.length - clientCount
 
-  function handleCreateProfile(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
+    setIsSaving(true)
 
     const email = draft.email.trim()
     if (
@@ -418,40 +459,47 @@ function ProfilesTab() {
         (profile) => profile.email.toLocaleLowerCase("fr-FR") === email.toLocaleLowerCase("fr-FR")
       )
     ) {
-      setFormError("Cette adresse e-mail est déjà utilisée dans la démonstration.")
+      setFormError("Cette adresse e-mail est déjà utilisée.")
+      setIsSaving(false)
       return
     }
 
-    const nextId =
-      profiles.reduce((highestId, profile) => Math.max(highestId, profile.id), 0) +
-      1
-    const newProfile: ManagementDemoProfile = {
-      id: nextId,
-      name: draft.name.trim(),
-      email,
-      phone: draft.phone.trim(),
-      city: draft.city.trim(),
-      neighborhood: draft.neighborhood.trim(),
-      role: draft.role,
-      joinedAt: new Intl.DateTimeFormat("fr-FR").format(new Date()),
-      ...(draft.role === "professional" && {
-        specialty: draft.specialty.trim(),
-      }),
+    try {
+      await createManagementClient({
+        name: draft.name.trim(),
+        email,
+        phone: draft.phone.trim(),
+        city: draft.city.trim(),
+        neighborhood: draft.neighborhood.trim(),
+      })
+      setProfiles(await getManagementProfiles())
+      setDraft(emptyProfileDraft)
+      setIsAddOpen(false)
+      toast.success("Compte client créé. Un lien de vérification a été envoyé.")
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Impossible de créer le client."
+      )
+    } finally {
+      setIsSaving(false)
     }
-
-    setProfiles((current) => [newProfile, ...current])
-    setDraft(emptyProfileDraft)
-    setIsAddOpen(false)
-    toast.success("Profil ajouté à la démonstration.")
   }
 
-  function confirmDeleteProfile() {
+  async function confirmDeleteProfile() {
     if (!profileToDelete) return
-    setProfiles((current) =>
-      current.filter((profile) => profile.id !== profileToDelete.id)
-    )
-    toast.success("Profil supprimé de la démonstration.")
-    setProfileToDelete(null)
+    setIsSaving(true)
+    try {
+      await deleteManagementProfile(profileToDelete.role, profileToDelete.id)
+      setProfiles(await getManagementProfiles())
+      toast.success("Profil supprimé.")
+      setProfileToDelete(null)
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Impossible de supprimer le profil."
+      )
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -460,41 +508,40 @@ function ProfilesTab() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight">Utilisateurs</h2>
-            <Badge variant="warning">Démonstration · non persistante</Badge>
+            <Badge variant="success">Données en direct</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Profils fictifs pour prévisualiser la gestion des clients et des
-            professionnels.
+            Gérez les comptes client et les profils professionnels enregistrés.
           </p>
         </div>
         <Button type="button" onClick={() => setIsAddOpen(true)}>
           <Plus />
-          Ajouter un profil
+          Ajouter un client
         </Button>
       </div>
 
       <section
-        aria-label="Résumé des profils de démonstration"
+        aria-label="Résumé des profils"
         className="grid gap-3 sm:grid-cols-3"
       >
         <Metric
           label="Profils"
           value={numberFormatter.format(profiles.length)}
-          caption="Total dans cette démonstration"
+          caption="Comptes et profils existants"
           icon={Users}
           color="#2563eb"
         />
         <Metric
           label="Clients"
           value={numberFormatter.format(clientCount)}
-          caption="Comptes clients fictifs"
+          caption="Comptes clients"
           icon={UserRound}
           color="#0891b2"
         />
         <Metric
           label="Professionnels"
           value={numberFormatter.format(professionalCount)}
-          caption="Profils professionnels fictifs"
+          caption="Comptes professionnels"
           icon={BriefcaseBusiness}
           color="#7c3aed"
         />
@@ -556,7 +603,19 @@ function ProfilesTab() {
       </Card>
 
       <div className="space-y-3">
-        {filteredProfiles.length === 0 ? (
+        {isLoading ? (
+          <Card className="border-dashed shadow-none">
+            <CardContent className="py-10 text-center text-sm text-muted-foreground" role="status">
+              Chargement des profils...
+            </CardContent>
+          </Card>
+        ) : loadError ? (
+          <Card className="border-destructive/40 shadow-none">
+            <CardContent className="py-10 text-center text-sm text-destructive" role="alert">
+              {loadError}
+            </CardContent>
+          </Card>
+        ) : filteredProfiles.length === 0 ? (
           <Card className="border-dashed shadow-none">
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
               Aucun profil ne correspond à ces filtres.
@@ -565,7 +624,7 @@ function ProfilesTab() {
         ) : (
           filteredProfiles.map((profile) => (
             <ProfileCard
-              key={profile.id}
+              key={`${profile.role}-${profile.id}`}
               profile={profile}
               onDelete={setProfileToDelete}
             />
@@ -577,37 +636,37 @@ function ProfilesTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Lightbulb className="size-4 text-amber-500" />
-            Idées pour la prochaine version
+            Création sécurisée des comptes
           </CardTitle>
           <CardDescription>
-            Améliorations possibles lorsque la gestion sera connectée au backend.
+            Les professionnels conservent leur parcours d’inscription avec paiement.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="flex gap-3 text-sm">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
             <span>
-              <strong className="block">Vérification des profils</strong>
+              <strong className="block">Nouveau compte client</strong>
               <span className="text-muted-foreground">
-                Valider les documents des professionnels.
+                Un lien de vérification est envoyé au nouvel utilisateur.
               </span>
             </span>
           </div>
           <div className="flex gap-3 text-sm">
             <CalendarDays className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
             <span>
-              <strong className="block">Activité des comptes</strong>
+              <strong className="block">Comptes existants</strong>
               <span className="text-muted-foreground">
-                Repérer les profils inactifs et les inscriptions récentes.
+                Clients et professionnels sont chargés depuis le backend.
               </span>
             </span>
           </div>
           <div className="flex gap-3 text-sm">
             <TrendingUp className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
             <span>
-              <strong className="block">Export et statistiques</strong>
+              <strong className="block">Paiement professionnel</strong>
               <span className="text-muted-foreground">
-                Exporter la liste et suivre l’évolution des profils.
+                Les actions admin ne contournent pas le paiement professionnel.
               </span>
             </span>
           </div>
@@ -623,10 +682,9 @@ function ProfilesTab() {
       >
         <DialogPopup>
           <DialogHeader>
-            <DialogTitle>Ajouter un profil de démonstration</DialogTitle>
+            <DialogTitle>Ajouter un compte client</DialogTitle>
             <DialogDescription>
-              Ce profil est uniquement ajouté dans cette page et ne sera pas
-              enregistré sur le serveur.
+              Un lien de vérification sera envoyé à cette adresse e-mail.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -637,11 +695,11 @@ function ProfilesTab() {
                 </p>
               )}
               <div className="space-y-1.5">
-                <label htmlFor="demo-profile-name" className="text-sm font-medium">
+                <label htmlFor="profile-name" className="text-sm font-medium">
                   Nom complet
                 </label>
                 <Input
-                  id="demo-profile-name"
+                  id="profile-name"
                   autoComplete="name"
                   value={draft.name}
                   onChange={(event) =>
@@ -654,11 +712,11 @@ function ProfilesTab() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="demo-profile-email" className="text-sm font-medium">
+                <label htmlFor="profile-email" className="text-sm font-medium">
                   Adresse e-mail
                 </label>
                 <Input
-                  id="demo-profile-email"
+                  id="profile-email"
                   type="email"
                   autoComplete="email"
                   value={draft.email}
@@ -673,11 +731,11 @@ function ProfilesTab() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="demo-profile-phone" className="text-sm font-medium">
+                  <label htmlFor="profile-phone" className="text-sm font-medium">
                     Téléphone
                   </label>
                   <Input
-                    id="demo-profile-phone"
+                    id="profile-phone"
                     type="tel"
                     autoComplete="tel"
                     value={draft.phone}
@@ -691,11 +749,11 @@ function ProfilesTab() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="demo-profile-city" className="text-sm font-medium">
+                  <label htmlFor="profile-city" className="text-sm font-medium">
                     Ville
                   </label>
                   <select
-                    id="demo-profile-city"
+                    id="profile-city"
                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     value={draft.city}
                     onChange={(event) =>
@@ -717,13 +775,13 @@ function ProfilesTab() {
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <label
-                    htmlFor="demo-profile-neighborhood"
+                    htmlFor="profile-neighborhood"
                     className="text-sm font-medium"
                   >
                     Quartier
                   </label>
                   <select
-                    id="demo-profile-neighborhood"
+                    id="profile-neighborhood"
                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-64"
                     value={draft.neighborhood}
                     onChange={(event) =>
@@ -746,46 +804,6 @@ function ProfilesTab() {
                   </select>
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="demo-profile-role" className="text-sm font-medium">
-                  Type de profil
-                </label>
-                <select
-                  id="demo-profile-role"
-                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={draft.role}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      role: event.target.value as ManagementDemoProfile["role"],
-                    }))
-                  }
-                >
-                  <option value="client">Client</option>
-                  <option value="professional">Professionnel</option>
-                </select>
-              </div>
-              {draft.role === "professional" && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="demo-profile-specialty"
-                    className="text-sm font-medium"
-                  >
-                    Métier
-                  </label>
-                  <Input
-                    id="demo-profile-specialty"
-                    value={draft.specialty}
-                    onChange={(event) =>
-                      setDraft((current) => ({
-                        ...current,
-                        specialty: event.target.value,
-                      }))
-                    }
-                    required
-                  />
-                </div>
-              )}
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <Button
                   type="button"
@@ -794,7 +812,9 @@ function ProfilesTab() {
                 >
                   Annuler
                 </Button>
-                <Button type="submit">Ajouter le profil</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Création..." : "Créer le client"}
+                </Button>
               </div>
             </form>
           </DialogPanel>
@@ -809,10 +829,10 @@ function ProfilesTab() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce profil de démonstration ?</AlertDialogTitle>
+            <AlertDialogTitle>Supprimer ce profil ?</AlertDialogTitle>
             <AlertDialogDescription>
-              {profileToDelete?.name} sera retiré de la liste de démonstration.
-              Aucune donnée serveur ne sera supprimée.
+              Le compte de {profileToDelete?.name} sera supprimé. Les profils ayant
+              des réservations ou abonnements liés ne peuvent pas être supprimés.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -826,9 +846,10 @@ function ProfilesTab() {
             <Button
               type="button"
               variant="destructive"
+              disabled={isSaving}
               onClick={confirmDeleteProfile}
             >
-              Supprimer
+              {isSaving ? "Suppression..." : "Supprimer"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -843,12 +864,42 @@ interface AdminDraft {
 }
 
 function AdminsTab() {
-  const [admins, setAdmins] = useState(managementDemoAdmins)
+  const { user } = useAuth()
+  const [admins, setAdmins] = useState<ManagementAdmin[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [draft, setDraft] = useState<AdminDraft>({ name: "", email: "" })
   const [formError, setFormError] = useState<string | null>(null)
   const [adminToDelete, setAdminToDelete] =
-    useState<ManagementDemoAdmin | null>(null)
+    useState<ManagementAdmin | null>(null)
+  const canManageAdmins = user?.adminRole === "super"
+
+  useEffect(() => {
+    let active = true
+    setIsLoading(true)
+    setLoadError(null)
+    getManagementAdmins()
+      .then((result) => {
+        if (active) setAdmins(result)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de charger les administrateurs."
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
   const secondaryAdminCount = admins.filter(
     (admin) => admin.role === "secondary"
   ).length
@@ -857,9 +908,10 @@ function AdminsTab() {
     0
   )
 
-  function handleCreateAdmin(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateAdmin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
+    setIsSaving(true)
 
     const email = draft.email.trim()
     if (
@@ -870,33 +922,44 @@ function AdminsTab() {
       )
     ) {
       setFormError("Cette adresse e-mail est déjà utilisée.")
+      setIsSaving(false)
       return
     }
 
-    const nextId =
-      admins.reduce((highestId, admin) => Math.max(highestId, admin.id), 0) + 1
-    const newAdmin: ManagementDemoAdmin = {
-      id: nextId,
-      name: draft.name.trim(),
-      email,
-      role: "secondary",
-      deletedAccounts: 0,
-      status: "Actif",
+    try {
+      await inviteManagementAdmin(draft.name.trim(), email)
+      setAdmins(await getManagementAdmins())
+      setDraft({ name: "", email: "" })
+      setIsAddOpen(false)
+      toast.success("L’invitation administrateur a été envoyée.")
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Impossible d’envoyer l’invitation."
+      )
+    } finally {
+      setIsSaving(false)
     }
-
-    setAdmins((current) => [...current, newAdmin])
-    setDraft({ name: "", email: "" })
-    setIsAddOpen(false)
-    toast.success("Administrateur secondaire ajouté à la démonstration.")
   }
 
-  function confirmDeleteAdmin() {
+  async function confirmDeleteAdmin() {
     if (!adminToDelete || adminToDelete.role !== "secondary") return
-    setAdmins((current) =>
-      current.filter((admin) => admin.id !== adminToDelete.id)
-    )
-    setAdminToDelete(null)
-    toast.success("Administrateur secondaire supprimé de la démonstration.")
+    setIsSaving(true)
+    try {
+      await deleteManagementAdmin(adminToDelete.id)
+      setAdmins(await getManagementAdmins())
+      setAdminToDelete(null)
+      toast.success("Administrateur secondaire supprimé.")
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Impossible de supprimer cet administrateur."
+      )
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -905,17 +968,19 @@ function AdminsTab() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight">Admins</h2>
-            <Badge variant="warning">Démonstration · non persistante</Badge>
+            <Badge variant="success">Données en direct</Badge>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Le super-admin peut ajouter ou retirer des admins secondaires. Le
-            compte principal reste protégé.
+            Seul le super-admin peut inviter ou retirer des admins secondaires.
+            Les comptes administrateurs ne passent pas par le paiement SasPay.
           </p>
         </div>
-        <Button type="button" onClick={() => setIsAddOpen(true)}>
-          <Plus />
-          Ajouter un admin secondaire
-        </Button>
+        {canManageAdmins && (
+          <Button type="button" onClick={() => setIsAddOpen(true)}>
+            <Plus />
+            Inviter un admin secondaire
+          </Button>
+        )}
       </div>
 
       <section
@@ -924,21 +989,21 @@ function AdminsTab() {
       >
         <Metric
           label="Administrateurs"
-          value={numberFormatter.format(admins.length)}
+          value=          {isLoading ? "…" : numberFormatter.format(admins.length)}
           caption="Super-admin inclus"
           icon={Users}
           color="#2563eb"
         />
         <Metric
           label="Admins secondaires"
-          value={numberFormatter.format(secondaryAdminCount)}
+          value=          {isLoading ? "…" : numberFormatter.format(secondaryAdminCount)}
           caption="Comptes délégués"
           icon={ShieldCheck}
           color="#7c3aed"
         />
         <Metric
           label="Comptes supprimés"
-          value={numberFormatter.format(deletedAccountsTotal)}
+          value=          {isLoading ? "…" : numberFormatter.format(deletedAccountsTotal)}
           caption="Actions attribuées aux admins"
           icon={Trash2}
           color="#dc2626"
@@ -953,6 +1018,16 @@ function AdminsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
+          {loadError && (
+            <p role="alert" className="p-4 text-sm text-destructive">
+              {loadError}
+            </p>
+          )}
+          {isLoading && (
+            <p role="status" className="p-4 text-sm text-muted-foreground">
+              Chargement des administrateurs...
+            </p>
+          )}
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -1008,7 +1083,15 @@ function AdminsTab() {
                         {numberFormatter.format(admin.deletedAccounts)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="success">{admin.status}</Badge>
+                        <Badge
+                          variant={
+                            admin.status === "active" ? "success" : "warning"
+                          }
+                        >
+                          {admin.status === "active"
+                            ? "Actif"
+                            : "Invitation envoyée"}
+                        </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         {isSuperAdmin ? (
@@ -1016,7 +1099,7 @@ function AdminsTab() {
                             <ShieldCheck className="size-4" />
                             Protégé
                           </span>
-                        ) : (
+                        ) : canManageAdmins ? (
                           <Button
                             type="button"
                             variant="destructive-outline"
@@ -1026,6 +1109,10 @@ function AdminsTab() {
                           >
                             <Trash2 />
                           </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Lecture seule
+                          </span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -1045,9 +1132,9 @@ function AdminsTab() {
       >
         <DialogPopup>
           <DialogHeader>
-            <DialogTitle>Ajouter un admin secondaire</DialogTitle>
+            <DialogTitle>Inviter un admin secondaire</DialogTitle>
             <DialogDescription>
-              Le nouvel admin sera ajouté uniquement à cette démonstration.
+              Un e-mail sécurisé permettra au nouvel admin de choisir son mot de passe.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -1058,11 +1145,11 @@ function AdminsTab() {
                 </p>
               )}
               <div className="space-y-1.5">
-                <label htmlFor="demo-admin-name" className="text-sm font-medium">
+                <label htmlFor="admin-name" className="text-sm font-medium">
                   Nom complet
                 </label>
                 <Input
-                  id="demo-admin-name"
+                  id="admin-name"
                   autoComplete="name"
                   value={draft.name}
                   onChange={(event) =>
@@ -1075,11 +1162,11 @@ function AdminsTab() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="demo-admin-email" className="text-sm font-medium">
+                <label htmlFor="admin-email" className="text-sm font-medium">
                   Adresse e-mail
                 </label>
                 <Input
-                  id="demo-admin-email"
+                  id="admin-email"
                   type="email"
                   autoComplete="email"
                   value={draft.email}
@@ -1100,7 +1187,9 @@ function AdminsTab() {
                 >
                   Annuler
                 </Button>
-                <Button type="submit">Ajouter l’admin</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Envoi..." : "Envoyer l’invitation"}
+                </Button>
               </div>
             </form>
           </DialogPanel>
@@ -1119,7 +1208,7 @@ function AdminsTab() {
               Supprimer cet admin secondaire ?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {adminToDelete?.name} sera retiré de la liste de démonstration.
+              {adminToDelete?.name} perdra immédiatement son accès à la plateforme.
               Le super-admin principal ne peut pas être supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1134,9 +1223,10 @@ function AdminsTab() {
             <Button
               type="button"
               variant="destructive"
+              disabled={isSaving}
               onClick={confirmDeleteAdmin}
             >
-              Supprimer
+              {isSaving ? "Suppression..." : "Supprimer"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1147,12 +1237,50 @@ function AdminsTab() {
 
 export function Management() {
   const [selectedYear, setSelectedYear] = useState(managementYear)
-  const { monthlyStats, yearlyStats } = getManagementStatsForYear(selectedYear)
-  const totalRegistrations = yearlyStats.clients + yearlyStats.professionals
-  const totalSubscriptions = yearlyStats.monthly + yearlyStats.quarterly + yearlyStats.annual
-  const averageMonthlyRevenue = Math.round(yearlyStats.revenue / 12)
+  const [stats, setStats] = useState<ManagementYearStats | null>(null)
+  const [statsLoading, setStatsLoading] = useState(true)
+  const [statsError, setStatsError] = useState<string | null>(null)
+  const [statsRetry, setStatsRetry] = useState(0)
+  const yearlyStats = stats?.yearlyStats
+  const monthlyStats = stats?.monthlyStats ?? []
 
-  const metrics: MetricCard[] = [
+  useEffect(() => {
+    let active = true
+    setStatsLoading(true)
+    setStatsError(null)
+    getManagementStats(selectedYear)
+      .then((result) => {
+        if (active) setStats(result)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setStats(null)
+          setStatsError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de charger les statistiques."
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setStatsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedYear, statsRetry])
+
+  const totalRegistrations = yearlyStats
+    ? yearlyStats.clients + yearlyStats.professionals
+    : 0
+  const totalSubscriptions = yearlyStats
+    ? yearlyStats.monthly + yearlyStats.quarterly + yearlyStats.annual
+    : 0
+  const averageMonthlyRevenue = yearlyStats
+    ? Math.round(yearlyStats.revenue / 12)
+    : 0
+
+  const metrics: MetricCard[] = yearlyStats ? [
     {
       label: "Nouvelles inscriptions",
       value: numberFormatter.format(totalRegistrations),
@@ -1177,7 +1305,7 @@ export function Management() {
     {
       label: "Comptes supprimés",
       value: numberFormatter.format(yearlyStats.deleted),
-      caption: "Désinscriptions estimées",
+      caption: "Suppressions effectuées via la gestion",
       icon: Trash2,
       color: "#dc2626",
     },
@@ -1191,7 +1319,7 @@ export function Management() {
     {
       label: "Revenus abonnements",
       value: currencyFormatter.format(yearlyStats.revenue),
-      caption: "Total encaissé simulé cette année",
+      caption: "Montant des abonnements enregistrés",
       icon: Banknote,
       color: "#16a34a",
     },
@@ -1209,7 +1337,7 @@ export function Management() {
       icon: Venus,
       color: "#db2777",
     },
-  ]
+  ] : []
 
   const genderSeries: ChartSeries[] = [
     { key: "men", label: "Hommes", color: "#2563eb" },
@@ -1246,15 +1374,14 @@ export function Management() {
           <div>
             <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
               <CalendarDays className="size-3.5" />
-              Données de démonstration
+              Données réelles
             </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               Management
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Vue annuelle des inscriptions, abonnements, suppressions de
-              comptes et revenus. Les chiffres de 2027 à 2050 sont des
-              projections de démonstration calculées à partir de 2026.
+              Vue annuelle des inscriptions, abonnements, comptes supprimés et
+              revenus réellement enregistrés.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-2 text-sm shadow-sm">
@@ -1304,6 +1431,31 @@ export function Management() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
+            {statsLoading && (
+              <Card>
+                <CardContent className="py-10 text-center text-sm text-muted-foreground" role="status">
+                  Chargement des statistiques...
+                </CardContent>
+              </Card>
+            )}
+            {statsError && (
+              <Card className="border-destructive/40">
+                <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+                  <p role="alert" className="text-sm text-destructive">
+                    {statsError}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStatsRetry((current) => current + 1)}
+                  >
+                    Réessayer
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+            {!statsLoading && !statsError && stats && (
+              <>
             <section
               aria-label="Indicateurs annuels"
               className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -1340,7 +1492,7 @@ export function Management() {
               />
               <DashboardChart
                 title="Revenus mensuels"
-                description="Montant estimé à partir du nombre d’abonnements vendus."
+                description="Montants des abonnements enregistrés dans le système."
                 series={revenueSeries}
                 data={monthlyStats}
                 currency
@@ -1352,6 +1504,8 @@ export function Management() {
                 data={monthlyStats}
               />
             </section>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="users">

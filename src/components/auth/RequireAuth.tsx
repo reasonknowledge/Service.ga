@@ -1,14 +1,17 @@
 import { useState, type ReactNode } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { Navigate, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth/AuthContext"
 import { AuthPromptDialog } from "@/components/auth/AuthPromptDialog"
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, status, error, refresh } = useAuth()
-  const location = useLocation()
   const navigate = useNavigate()
   const [loginPromptOpen, setLoginPromptOpen] = useState(true)
+
+  if (user?.role === "admin") {
+    return <Navigate to="/management" replace />
+  }
 
   if (status === "loading" && !user) {
     return (

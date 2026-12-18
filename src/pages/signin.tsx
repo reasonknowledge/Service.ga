@@ -488,6 +488,12 @@ export function Signin() {
                   Créer un compte professionnel
                 </Link>
               </div>
+              <Link
+                to="/admin/signin"
+                className="inline-block pt-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Connexion administrateur
+              </Link>
             </motion.div>
           </div>
         </div>

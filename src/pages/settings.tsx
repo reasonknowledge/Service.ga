@@ -45,7 +45,7 @@ export interface SettingsUser {
   price?: string
   disponibility?: string
   photo?: string
-  role: "client" | "professional"
+  role: "client" | "professional" | "admin"
 }
 
 interface SettingsProps {

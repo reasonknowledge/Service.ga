@@ -8,7 +8,7 @@ export interface ProfileUser {
   phone?: string
   location?: string
   photo?: string
-  role: "client" | "professional"
+  role: "client" | "professional" | "admin"
 }
 
 export function Profile({ user }: { user: ProfileUser }) {
@@ -57,7 +57,11 @@ export function Profile({ user }: { user: ProfileUser }) {
             </h3>
             <p className="truncate text-sm text-neutral-500">{user.email}</p>
             <span className="mt-2 inline-flex rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold capitalize text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-              {user.role === "professional" ? "Professionnel" : "Client"}
+              {user.role === "professional"
+                ? "Professionnel"
+                : user.role === "admin"
+                  ? "Administrateur"
+                  : "Client"}
             </span>
           </div>
         </div>

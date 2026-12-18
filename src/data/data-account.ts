@@ -9,7 +9,8 @@ export interface UserData {
   price?: string
   disponibility?: string
   photo?: string
-  role: "client" | "professional"
+  role: "client" | "professional" | "admin"
+  adminRole?: "super" | "secondary"
   joinedDate: string
   favorites: number
   bookings: number

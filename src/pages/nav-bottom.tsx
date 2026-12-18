@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 interface NavBottomProps {
   activeTab: string
   setActiveTab: (tab: string) => void
-  role: "client" | "professional"
+  role: "client" | "professional" | "admin"
 }
 
 const menuItems = [

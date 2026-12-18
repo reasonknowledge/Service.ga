@@ -21,6 +21,9 @@ import { VerifyEmail } from "@/pages/verify-email"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/components/auth/AuthContext"
 import { RequireAuth } from "@/components/auth/RequireAuth"
+import { RequireAdmin } from "@/components/auth/RequireAdmin"
+import { AdminSignin } from "@/pages/admin-signin"
+import { AdminInvitation } from "@/pages/admin-invitation"
 
 export function App() {
   return (
@@ -29,6 +32,8 @@ export function App() {
         <Toaster />
         <Routes>
           <Route path="/signin" element={<Signin />} />
+          <Route path="/admin/signin" element={<AdminSignin />} />
+          <Route path="/admin-invitation" element={<AdminInvitation />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
@@ -56,7 +61,14 @@ export function App() {
                   <Route path="/services/:id" element={<AgentProfile />} />
                   <Route path="/booking/:agentId" element={<Booking />} />
                   <Route path="/about" element={<About />} />
-                  <Route path="/management" element={<Management />} />
+                  <Route
+                    path="/management"
+                    element={
+                      <RequireAdmin>
+                        <Management />
+                      </RequireAdmin>
+                    }
+                  />
                   <Route
                     path="/account"
                     element={
